@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Bookroom · Personal library</title>
+<style>
+:root{--paper:#f7f5ee;--card:#fffdf7;--ink:#242a24;--muted:#576159;--line:#d8dacf;--pine:#264737;--pale:#e7eee4;--accent:#9c4729;--serif:Georgia,'Times New Roman',serif;--ui:'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--ui)}button,input,select{font:inherit;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.54;cursor:progress}a{color:var(--pine);text-underline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a95c33;outline-offset:2px}.app{display:grid;grid-template-columns:222px minmax(0,1fr);min-height:100vh}.side{background:#183b2e;color:#f6f0df;padding:32px 19px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.brand{font:32px/1.1 var(--serif);letter-spacing:-1.3px;display:flex;align-items:center;gap:10px;padding-left:7px;margin-bottom:47px}.mark{height:26px;display:inline-flex;align-items:flex-end;gap:3px;transform:rotate(-4deg)}.mark i{width:5px;height:24px;border:1.5px solid #d5c5a2;border-radius:1px}.mark i:nth-child(2){height:21px;background:#d5c5a2}.mark i:nth-child(3){transform:rotate(-10deg);height:27px}.side nav{display:grid;gap:4px}.navbtn{display:flex;align-items:center;gap:12px;padding:11px 13px;border:0;border-radius:5px;color:#d3e1d5;background:transparent;text-align:left}.navbtn[aria-current="page"]{background:#315442;color:white}.navbtn:hover{background:#294936}.navbtn svg{flex:none}.sidefooter{margin-top:auto;padding:24px 8px 0;color:#bed0c1;font-size:12px}.sidefooter:before{content:'';display:inline-block;width:7px;height:7px;background:#a9c997;border-radius:50%;margin-right:7px}.main{max-width:1460px;width:100%;padding:37px clamp(22px,4vw,68px) 65px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px}.top .crumb{font-size:13px;letter-spacing:.03em;color:var(--muted)}.btn,.plain,.minor{border-radius:5px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;text-decoration:none;line-height:1.25}.btn{background:var(--pine);color:white;border:1px solid var(--pine);padding:11px 17px}.btn:hover{background:#18372a}.plain{background:var(--card);border:1px solid #bcc4b8;padding:10px 15px}.plain:hover{background:var(--pale)}.minor{border:0;background:transparent;color:var(--pine);padding:5px 4px;text-decoration:underline;text-underline-offset:3px}.section-title{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.section-title h1{font:clamp(36px,4vw,54px)/1.08 var(--serif);letter-spacing:-2px;margin:5px 0 12px}.section-title .count{font:22px var(--serif);color:var(--muted)}h2{font:27px/1.18 var(--serif);letter-spacing:-.7px;margin:0 0 12px}h3{font-size:16px;margin:0 0 5px}p{margin:0 0 13px}.muted,.detail{color:var(--muted)}.detail{font-size:13px}.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:21px 0}.tools label,.formline label,.field{display:grid;gap:5px;font-size:13px;font-weight:600}.tools input{width:min(330px,70vw)}input,select{padding:10px 12px;background:var(--card);border:1px solid #afb9ad;border-radius:4px;min-width:0}input::placeholder{color:#67746a}.sheet{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px;margin:19px 0}.sheet p{max-width:740px}.actionrow{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.empty{background:#e6ebe0;border:1px solid #cfd8c9;border-radius:9px;display:grid;grid-template-columns:minmax(0,1fr) 195px;overflow:hidden;gap:20px;align-items:center;padding:clamp(24px,4vw,43px);margin:23px 0}.empty h2{font-size:clamp(25px,3vw,37px)}.empty p{max-width:470px}.stack{position:relative;width:158px;height:115px;justify-self:center;transform:rotate(-4deg)}.stack i{position:absolute;display:block;border-radius:4px 7px 7px 4px;box-shadow:2px 4px 0 #273f3020;border-left:11px double #ffffff5c}.stack i:after{content:'';position:absolute;left:14px;right:11px;top:5px;bottom:5px;border-block:1px solid #ffffff7a}.stack i:nth-child(1){width:151px;height:27px;background:#264d3b;bottom:6px;left:6px}.stack i:nth-child(2){width:144px;height:26px;background:#a35434;bottom:34px;left:0;transform:rotate(3deg)}.stack i:nth-child(3){width:110px;height:24px;background:#8c7d51;bottom:61px;left:20px;transform:rotate(-7deg)}.sectionline{margin-top:34px;display:flex;justify-content:space-between;align-items:center;gap:12px}.sectionline h2{margin:0}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:13px;margin:16px 0}.record{border:1px solid var(--line);border-radius:7px;background:var(--card);padding:16px;display:flex;align-items:flex-start;gap:13px;text-align:left;width:100%;transition:border-color .12s}.record:hover{border-color:#809485}.bookart{--cover:#375d4d;display:flex;flex:none;align-items:center;justify-content:center;position:relative;width:53px;height:75px;background:var(--cover);color:#fff6e4;border-radius:2px 4px 4px 2px;border-left:4px solid #0002;overflow:hidden;box-shadow:1px 2px 2px #28352a24}.bookart i{font:21px/1 var(--serif);border-block:1px solid #fff7;padding:6px 2px}.bookart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.recbody{min-width:0;display:grid;gap:4px}.recbody strong{font:21px/1.15 var(--serif);letter-spacing:-.4px;overflow-wrap:anywhere}.by,.reason{font-size:13px;color:var(--muted)}.reason{color:#50644c;line-height:1.35}.tag{width:max-content;max-width:100%;font-size:11px;line-height:1.3;color:#596c59;border:1px solid #cad5c6;border-radius:3px;padding:2px 5px}.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin:13px 0 24px}.tab{border:0;border-bottom:3px solid transparent;color:var(--muted);background:none;padding:9px 13px}.tab.sel{color:var(--pine);border-color:var(--pine);font-weight:650}.formline{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.formline label{flex:1;min-width:190px}.notice{margin:11px 0;color:var(--muted);font-size:14px}.notice:empty{display:none}.msg{margin:8px 0;padding:9px 12px;border-left:3px solid #7c927b;background:#edf1e8;color:#39483a}.error{color:#883f28;background:#f7eadd;border-color:#af6743}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.two .sheet{margin:0}.bookform{display:grid;gap:12px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.split{margin:20px 0;height:1px;background:var(--line)}dialog{border:1px solid #b5bcb0;border-radius:10px;background:var(--card);padding:0;color:var(--ink);max-width:600px;width:calc(100vw - 28px);max-height:91vh;box-shadow:0 20px 85px #16241a40}dialog::backdrop{background:#14291d70}.dialogbody{padding:25px}.dhead{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:15px}.dhead h2{margin:0}.close{border:1px solid var(--line);background:none;border-radius:4px;font-size:22px;line-height:1;padding:3px 8px}.shops{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.shops a{font-size:13px}.filebutton{cursor:pointer}.filebutton input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.filebutton:focus-within{outline:2px solid var(--pine)}.floatnotice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#223c2e;color:#fff;padding:10px 15px;border-radius:5px;z-index:6;max-width:90vw}.floatnotice:empty,.hidden{display:none!important}.numbers{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px}.numbers b{color:var(--pine)}.danger{color:#88452d}.pills{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.inline-label{font-weight:600}#persistwarn{position:relative;z-index:2}.bigart{float:right;margin:0 0 10px 15px}.bigart .bookart{width:75px;height:106px}button[disabled]{cursor:default}.pending{border-left:3px solid #a87446;margin:10px 0;padding-left:10px}.panel-icon{color:#426049;margin-bottom:12px}.barcode-icon{display:block;height:21px;width:31px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 8px)}
+@media(max-width:910px){.app{grid-template-columns:180px 1fr}.side{padding:25px 10px}.main{padding:26px 20px 40px}.empty{grid-template-columns:1fr 130px}.stack{transform:scale(.8) rotate(-4deg)}.two{grid-template-columns:1fr}}
+@media(max-width:670px){.app{display:block}.side{position:static;width:100%;height:auto;padding:14px}.side nav{display:flex;flex-wrap:wrap;gap:3px}.brand{margin:0 0 12px;padding:0;font-size:26px}.sidefooter{display:none}.navbtn{font-size:12px;padding:7px}.navbtn svg{display:none}.main{padding:18px 14px 40px}.empty{grid-template-columns:1fr}.stack{display:none}.duo{grid-template-columns:1fr}.top{margin-bottom:18px}.dialogbody{padding:19px}.section-title h1{font-size:36px}}
+.checklist-preview{margin:12px 0 18px}.checklist-preview summary{cursor:pointer;color:var(--pine);font-weight:600}.checklist-preview .duo{padding:12px 0}.checklist-preview ul{padding-left:21px;margin-top:5px}.top-actions {display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end}
+.btn,.plain,.minor,.navbtn,.tab,.close,.bookform input,.bookform select,.tools input,.tools select,.formline input,.formline select {min-height:46px}
+.btn,.plain {border-radius:7px}
+.btn:active,.plain:active,.shelf-pick:active,.section-pick:active {filter:brightness(.94)}
+.close {min-width:46px}
+.top .barcode-icon {width:21px;height:17px}
+.scan-primary {gap:11px}
+.rec-location {display:block;color:#315d48;font-size:13px;line-height:1.4;overflow-wrap:anywhere;font-weight:600}
+.section-picker,.shelf-picker {margin:24px 0}
+.section-picker h2,.shelf-picker h2 {font-size:22px}
+.section-choices {display:flex;gap:10px;flex-wrap:wrap}
+.section-pick,.shelf-pick {font:inherit;color:var(--pine);background:var(--card);text-align:left;border:1px solid #aebbac;border-radius:7px;min-height:48px;max-width:100%;overflow-wrap:anywhere}
+.section-pick {padding:13px 20px;min-width:130px;display:grid;gap:2px}
+.section-pick strong {font-weight:650;font-size:17px}
+.section-pick span {font-size:13px}
+.section-pick[aria-pressed="true"] {background:var(--pine);color:#fff;border-color:var(--pine)}
+.section-pick:hover,.shelf-pick:hover {border-color:var(--pine)}
+.shelf-picker {border-top:1px solid var(--line);padding-top:21px}
+.shelf-pick {padding:9px 17px}
+.shelf-pick[aria-pressed="true"] {background:#dee9da;border:2px solid #3f674b;padding:8px 16px;font-weight:650}
+.shelf-heading {display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:22px;margin:25px 0 9px}
+.shelf-heading h2 {margin:0 0 4px}
+.shelf-heading p {margin:0}
+.shelf-empty {padding:20px 0;color:var(--muted)}
+.location-panel {padding:14px 16px;border:1px solid #cbd9c8;border-radius:7px;background:#eff4eb;clear:both;margin:15px 0}
+.location-panel h3 {color:#31523c}
+.location-panel p {margin:4px 0}
+.location-links {display:flex;flex-wrap:wrap;gap:8px}
+.location-links button {text-align:left;overflow-wrap:anywhere}
+dialog.inventory-mode {width:min(94vw,850px);max-width:none;max-height:94vh;max-height:94dvh;overscroll-behavior:contain}
+dialog.inventory-mode .dhead {margin:0 0 12px}
+dialog.inventory-mode .dialogbody {padding:clamp(16px,2.8vw,34px)}
+dialog input:not([type="checkbox"]),dialog select {min-height:46px}
+dialog .actionrow .minor {min-height:44px}
+@media(min-width:671px) and (max-width:1000px){.navbtn {font-size:14px}.app {grid-template-columns:188px minmax(0,1fr)}.side {padding-inline:10px}}
+@media(max-width:670px){.top-actions {justify-content:start}.navbtn {min-height:44px;padding:9px}.top {align-items:center}.section-pick {min-width:108px;padding:10px 14px}.section-choices {gap:7px}dialog.inventory-mode {width:calc(100% - 12px);max-height:97dvh}.top .crumb {display:none}.top {margin:0 0 16px}.top-actions{width:100%;justify-content:space-between}}
+@media(max-height:580px) and (min-width:671px){.side {padding-block:14px;overflow:auto}.brand {margin-bottom:15px}.sidefooter {padding-top:8px}}
+.review-scans {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:7px;background:#f2ebdc;padding:10px 16px;margin-block:12px}
+.review-scans span {font-weight:600;color:#634e32}
+.scan-place {color:#315d48;font-weight:650;overflow-wrap:anywhere}
+#scanQueue .pending {background:#f8f3e7;padding:10px 13px;border-radius:0 6px 6px 0}
+#scanQueue .msg {border-radius:0 6px 6px 0}
+@media (min-height:680px) {
+  .inventory-mode #scanQueue {max-height:min(33vh,290px);overflow-y:auto;overscroll-behavior:contain;padding:0 4px}
+}
+
+.inventory-panel {margin:0 0 1.1rem}
+.inventory-place {display:grid;grid-template-columns:1fr 1fr;gap:0;padding:1rem 1.25rem;background:#234839;color:#fffdf4;border-radius:12px;box-shadow:inset 0 -3px 0 #17392c}
+.inventory-place > div {display:flex;min-width:0;flex-direction:column;justify-content:center}
+.inventory-place > div + div {margin-left:8px;padding-left:1.2rem;border-left:1px solid #709181}
+.inventory-place span {color:#d0e1ca;font-size:.8rem;font-weight:600;letter-spacing:.035em}
+.inventory-place strong {font:600 clamp(1.45rem,3.5vw,2.05rem)/1.12 var(--serif);overflow-wrap:anywhere;margin:.18rem 0 .13rem}
+.inventory-steps {display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:.7rem 0 .1rem}
+.inventory-steps button {display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.5rem;min-width:0;min-height:63px;padding:.62rem .85rem;border:1px solid #b8c6b5;border-radius:8px;line-height:1.25;background:#f2f5ed;color:#224433}
+.inventory-steps button:first-child {background:#e1ecd8;border-color:#aebfa6}
+.inventory-steps button:hover,.inventory-steps button:focus-visible {background:#d9e9cd}
+.inventory-steps button:active {background:#cbdcbd}
+.inventory-steps button span {min-width:0}
+.inventory-steps button strong,.inventory-steps button small {display:block;overflow-wrap:anywhere}
+.inventory-steps button strong {font-size:1rem;font-weight:700}
+.inventory-steps button small {font-size:.8rem;margin-top:.16rem;color:#4d624e}
+.inventory-steps button svg {flex-shrink:0}
+.inventory-options {display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap}
+.inventory-options button {min-height:46px;padding:.5rem .45rem;text-decoration:underline;text-decoration-color:#a0afa1;text-underline-offset:.23em}
+.inventory-options button:last-child {color:#5e4b38}
+.inventory-picker {padding:1rem 0 .1rem}
+.inventory-picker h3 {margin:0 0 .9rem;font:600 1.2rem/1.3 var(--serif)}
+.inventory-fields {display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.inventory-fields > div,.inventory-field {min-width:0}
+.inventory-field {display:grid;gap:.35rem}
+.inventory-field label {font-size:.9rem;color:#344339;font-weight:650}
+.inventory-field input,.inventory-field select {width:100%;min-height:48px;font-size:1rem;background:#fffef8;border:1px solid #99aa99;border-radius:6px;padding:.45rem .6rem}
+.inventory-field input[hidden],#inventoryActions[hidden],#inventoryEditor[hidden] {display:none!important}
+.inventory-help {margin:.55rem 0 .7rem;font-size:.87rem;color:var(--muted)}
+.inventory-form-actions {display:flex;gap:.55rem;flex-wrap:wrap}
+.inventory-form-actions button {min-height:48px}
+.inventory-error:empty {display:none}
+.inventory-error {color:#7c3828;background:#f9e8dc;padding:.55rem .7rem;border-radius:5px}
+#inventoryEditor:not([hidden]) {border-bottom:1px solid var(--line);padding-bottom:1rem}
+#isbnScanForm[inert] {opacity:.55}
+#inventorySetup .inventory-picker {padding-top:.35rem}
+@media (max-width:460px) {
+  .inventory-fields {grid-template-columns:1fr}
+  .inventory-place {padding:.8rem}
+  .inventory-place > div + div {padding-left:.8rem}
+  .inventory-steps button {padding:.5rem .6rem}
+  .inventory-steps {gap:.45rem}
+  .inventory-steps button svg {width:16px}
+}
+.inventory-count {grid-column:1 / -1;display:block;margin-top:.5rem;font-size:.8rem;font-weight:500;color:#d0e1ca}
+
+</style></head><body><div id="persistwarn" role="alert"></div><div class="app"><aside class="side"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Bookroom</div><nav aria-label="Main navigation" id="nav"></nav><div class="sidefooter" id="localstatus">Saved on this PC</div></aside><main class="main"><div class="top"><span class="crumb">Personal library</span><div class="top-actions"><button class="plain" data-action="scan">Add a book</button><button class="btn scan-primary" data-action="inventory"><span class="barcode-icon" aria-hidden="true"></span><span id="topscan">Scan a shelf</span></button></div></div><div id="view"></div></main></div><dialog id="dialog"><div class="dialogbody" id="dialogbody"></div></dialog><div class="floatnotice" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+
+  function norm(value) {
+    return String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "")
+      .toLowerCase().replace(/['’‘ʼ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function gtinCheck(body) {
+    let sum = 0;
+    for (let i = body.length - 1, w = 3; i >= 0; i--, w = 4 - w) {
+      sum += Number(body[i]) * w;
+    }
+    return String((10 - (sum % 10)) % 10);
+  }
+
+  function validGtin(code) {
+    return /^\d+$/.test(code) && !/^0+$/.test(code) &&
+      gtinCheck(code.slice(0, -1)) === code.slice(-1);
+  }
+
+  function barcode(raw) {
+    let code = String(raw ?? "").trim().replace(/^\][A-Za-z][0-9]/, "");
+    code = code.replace(/^ISBN(?:-?1[03])?\s*:?\s*/i, "")
+      .replace(/[-\u2010\u2011\u2013\s]/g, "").replace(/\+(?=\d{5}$)/, "").toUpperCase();
+    // The five digits after the main barcode are a separate supplement.
+    const supplement = /^\d{17,18}$/.test(code) ? code.slice(-5) : "";
+    if (supplement) code = code.slice(0, -5);
+
+    if (/^\d{9}[\dX]$/.test(code) && !/^0+$/.test(code)) {
+      let sum = 0;
+      for (let i = 0; i < 10; i++) sum += (code[i] === "X" ? 10 : Number(code[i])) * (10 - i);
+      if (sum % 11 === 0) {
+        const body = "978" + code.slice(0, 9);
+        return { type: "isbn", code: body + gtinCheck(body) };
+      }
+    }
+    if ([8, 12, 13].includes(code.length) && validGtin(code)) {
+      const bookIsbn = /^(978|979[1-9])/.test(code) && code.length === 13;
+      if (!bookIsbn && supplement) return { type: "retail", code, supplement };
+      return { type: bookIsbn ? "isbn" : "retail", code };
+    }
+    return { type: "invalid", code, message: "Scan the book’s ISBN barcode again, or enter its ISBN by hand." };
+  }
+
+  function isbnFor(value) {
+    const result = barcode(String(value ?? "").replace(/^="(.*)"$/, "$1"));
+    return result.type === "isbn" ? result.code : "";
+  }
+
+  function csvRows(text) {
+    text = String(text ?? "").replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [], field = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (quoted && text[i + 1] === '"') { field += '"'; i++; }
+        else if (quoted || field === "") quoted = !quoted;
+        else field += ch;
+      } else if (!quoted && ch === ",") {
+        row.push(field); field = "";
+      } else if (!quoted && (ch === "\r" || ch === "\n")) {
+        row.push(field);
+        rows.push(row);
+        row = []; field = "";
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+      } else field += ch;
+    }
+    if (quoted) throw new Error("The CSV ends inside a quoted field. Try exporting the complete file again.");
+    if (row.length || field) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function goodreadsCSV(text) {
+    const rows = csvRows(text);
+    const header = (rows.shift() || []).map(norm);
+    if (!header.includes("title") || !header.includes("author")) {
+      throw new Error("This CSV needs the Goodreads Title and Author column headers.");
+    }
+    const books = [];
+    let skipped = 0;
+    for (const row of rows) {
+      if (row.every(cell => !cell.trim())) continue;
+      const get = key => (row[header.indexOf(key)] || "").trim();
+      const title = get("title"), author = get("author");
+      if (!title) { skipped++; continue; }
+      const readShelf = get("exclusive shelf");
+      const shelves = [...new Set([...get("bookshelves").split(","), readShelf].map(s => s.trim()).filter(Boolean))];
+      const shelfKeys = shelves.map(norm);
+      let status = "other";
+      if (Number(get("owned copies")) > 0 || shelfKeys.includes("owned")) status = "owned";
+      else if (norm(readShelf) === "read") status = "read";
+      else if (norm(readShelf) === "currently reading") status = "reading";
+      else if (shelfKeys.some(s => ["wishlist", "wish list", "to buy", "to read"].includes(s))) status = "wishlist";
+      const myRating = Number(get("my rating"));
+      books.push({
+        title, author, isbn: isbnFor(get("isbn13") || get("isbn 13")) || isbnFor(get("isbn")),
+        workKey: "", subjects: [], year: get("year published") || get("original publication year"),
+        goodreadsId: get("book id"), status, rating: myRating >= 1 && myRating <= 5 ? myRating : 0,
+        coverId: "", upc: "", readShelf, shelves
+      });
+    }
+    return { books, skipped };
+  }
+
+  function workKey(book) {
+    return String(book.workKey || "").trim().replace(/\/$/, "").split("/").pop().toLowerCase();
+  }
+
+  function titleKey(title) {
+    return norm(String(title || "").replace(/\s*(?::\s*a novel|\(a novel\))\s*$/i, ""));
+  }
+
+  function authorKey(name) {
+    return norm(String(name || "").replace(/^([^,]+),\s*([^,]+)$/, "$2 $1"));
+  }
+
+  function textKey(book) {
+    const title = titleKey(book.title), author = authorKey(book.author);
+    return title && author ? title + "\u001f" + author : "";
+  }
+
+  function identifiers(book) {
+    return { local: String(book.id || "").trim(), isbn: isbnFor(book.isbn), goodreads: String(book.goodreadsId || "").trim(),
+      work: workKey(book), text: textKey(book) };
+  }
+
+  function sameWork(a, b) {
+    const x = identifiers(a), y = identifiers(b);
+    return Object.keys(x).some(key => x[key] && x[key] === y[key]);
+  }
+
+  function filled(value) {
+    return value !== undefined && value !== null && value !== "" &&
+      (!Array.isArray(value) || value.length > 0);
+  }
+
+  const statusRank = { other: 0, wishlist: 1, reading: 2, read: 3, owned: 4 };
+
+  function normalizeLocation(point) {
+    if (!point || typeof point.section !== "string" || typeof point.shelf !== "string") return null;
+    const clean = label => label.normalize("NFC").trim().replace(/\s+/g, " ");
+    const section = clean(point.section), shelf = clean(point.shelf);
+    return section && shelf ? { section, shelf } : null;
+  }
+
+  function locationKey(point) {
+    return JSON.stringify([point.section.toLowerCase(), point.shelf.toLowerCase()]);
+  }
+
+  function sameLocation(a, b) {
+    const first = normalizeLocation(a), second = normalizeLocation(b);
+    return Boolean(first && second && locationKey(first) === locationKey(second));
+  }
+
+  function uniqueLocations(points) {
+    const result = [], seen = new Set();
+    for (const value of points) {
+      const point = normalizeLocation(value);
+      if (!point) continue;
+      const key = locationKey(point);
+      if (seen.has(key)) continue;
+      result.push(point);
+      seen.add(key);
+    }
+    return result;
+  }
+
+  function listLocations(book) {
+    return uniqueLocations(Array.isArray(book?.locations) ? book.locations : []);
+  }
+
+  function mergeFields(oldBook, newBook) {
+    const result = { ...oldBook };
+    for (const [key, value] of Object.entries(newBook)) {
+      if (!filled(value)) continue;
+      if (key === "subjects" || key === "shelves" || key === "upcs") {
+        if (Array.isArray(value)) result[key] = [...new Set([...(result[key] || []), ...value])];
+      } else if (key === "locations") {
+        if (Array.isArray(value)) result.locations = uniqueLocations([...listLocations(result), ...value]);
+      } else if (key === "status") {
+        if ((statusRank[value] ?? -1) > (statusRank[result.status] ?? -1)) result.status = value;
+      } else if (key === "rating" && !Number(result.rating)) {
+        if (Number(value) > 0) result.rating = value;
+      } else if (!filled(result[key])) result[key] = value;
+    }
+    return result;
+  }
+
+  function merge(existing, incoming, onRecord) {
+    const books = existing.slice();
+    const maps = Object.fromEntries(["local", "isbn", "goodreads", "work", "text"].map(key => [key, new Map()]));
+    const editions = { work: new Map(), text: new Map() };
+    const cached = [];
+    // A work-level match cannot determine which of several known editions
+    // belongs to an entry without an ISBN. Consider the full incoming batch.
+    function noteEdition(ids) {
+      if (!ids.isbn) return;
+      for (const key of ["work", "text"]) {
+        if (!ids[key]) continue;
+        const byValue = editions[key];
+        if (!byValue.has(ids[key])) byValue.set(ids[key], new Set());
+        byValue.get(ids[key]).add(ids.isbn);
+      }
+    }
+    function index(i) {
+      const ids = identifiers(books[i]);
+      noteEdition(ids);
+      cached[i] = ids;
+      for (const [key, value] of Object.entries(ids)) {
+        if (!value) continue;
+        if (!maps[key].has(value)) maps[key].set(value, new Set());
+        maps[key].get(value).add(i);
+      }
+    }
+    for (let i = 0; i < books.length; i++) index(i);
+    const incomingIds = incoming.map(identifiers);
+    incomingIds.forEach(noteEdition);
+    let added = 0, updated = 0;
+    for (const [rowIndex, incomingBook] of incoming.entries()) {
+      const ids = incomingIds[rowIndex];
+      let match = -1;
+      for (const [key, value] of Object.entries(ids)) {
+        if (!value) continue;
+        const matches = maps[key].get(value);
+        if (!matches) continue;
+        for (const i of matches) {
+          const old = cached[i];
+          if (ids.isbn && old.isbn && ids.isbn !== old.isbn) continue;
+          // A desired edition does not identify the edition of an owned, unscanned copy.
+          if ((!old.isbn && ids.isbn && books[i].status === "owned" && incomingBook.status === "wishlist") ||
+              (!ids.isbn && old.isbn && incomingBook.status === "owned" && books[i].status === "wishlist")) continue;
+          if (key === "work" || key === "text") {
+            if (ids.goodreads && old.goodreads && ids.goodreads !== old.goodreads) continue;
+            if (ids.work && old.work && ids.work !== old.work) continue;
+            if (Boolean(ids.isbn) !== Boolean(old.isbn) && editions[key].get(value)?.size > 1) continue;
+          }
+          match = i; break;
+        }
+        if (match >= 0) break;
+      }
+      if (match < 0) {
+        const record = { ...incomingBook };
+        if (ids.isbn) record.isbn = ids.isbn;
+        if (Object.hasOwn(record, "locations")) record.locations = listLocations(record);
+        match = books.length;
+        books.push(record); index(match); added++;
+      } else {
+        const merged = mergeFields(books[match], incomingBook);
+        if (ids.isbn && !cached[match].isbn) merged.isbn = ids.isbn;
+        if (JSON.stringify(merged) !== JSON.stringify(books[match])) {
+          books[match] = merged; index(match); updated++;
+        }
+      }
+      if (onRecord) onRecord(match);
+    }
+    return { books, added, updated };
+  }
+
+  function place(books, incoming, location, choice = {}) {
+    const point = normalizeLocation(location);
+    if (!point) throw new Error("Choose a section and a shelf before placing the book.");
+    // The scan may have been queued before a later scan moved this copy.
+    // Only the live catalog can tell us where it currently belongs.
+    const scan = { ...incoming, status: "owned" };
+    delete scan.locations;
+    let index;
+    const result = merge(books, [scan], i => { index = i; });
+    const book = result.books[index], current = listLocations(book);
+    const sameShelf = current.some(p => sameLocation(p, point));
+    if (sameShelf) return { ...result, book, sameShelf };
+    let next = current;
+    if (current.length) {
+      if (choice?.mode === "move" && current.some(p => sameLocation(p, choice.from))) {
+        next = current.filter(p => !sameLocation(p, choice.from));
+      } else if (choice?.mode !== "copy") {
+        return { books, added: 0, updated: 0, needsChoice: true, conflicts: current };
+      }
+    }
+    const placed = { ...book, locations: [...next, point] };
+    result.books[index] = placed;
+    if (!result.added) result.updated = 1;
+    return { ...result, book: placed, sameShelf };
+  }
+
+  window.ShelfLocations = { normalize: normalizeLocation, same: sameLocation, list: listLocations, place };
+  window.ShelfRecords = { barcode, goodreadsCSV, merge, sameWork, norm };
+})();
+
+</script>
+<script>
+// Optional starter lists transcribed from the photograph. Nothing is imported here.
+// An ISBN is recorded only for an identified edition, never inferred from a checkmark.
+(() => {
+  const author = 'Danielle Steel';
+  const wanted = [
+    ["The Devil’s Daughter", "9798217169801", "B0F3W79QXN", ["Sisters", "Family conflict"]],
+    ["The Color of Hope", "9798217169795", "B0DXNV896N", ["Grief", "France", "Second chances", "Art"]],
+    ["The Portrait", "9798217169818", "B0DVQVCYTS", ["Art", "Romance", "Second chances"]],
+    ["Far from Home", "9798217083534", "B0DKN3TJFG", ["Historical fiction", "World War II", "France", "Family separation"]],
+    ["Trial by Fire", "9798217014019", "B0CWTQWTY7", ["California", "Natural disasters", "Survival"]],
+    ["Triangle", "9798217014002", "B0CWV34VKG", ["Suspense", "France", "Art"]],
+    ["Upside Down", "9780593793626", "0593793625", ["Mothers and daughters", "Family conflict", "Romance"]],
+    ["The Ball at Versailles", "9780593795132", "059379513X", ["Historical fiction", "France", "Friendship", "Coming of age"]],
+    ["Second Act", "9780593587881", "059358788X", ["Second chances", "Film", "Careers"]],
+    ["Palazzo", "9780593587867", "0593587863", ["Family businesses", "Fashion", "Italy", "Siblings"]],
+    ["The Wedding Planner", "9780593587904", "0593587901", ["Weddings", "Romance", "Careers"]],
+    ["Worthy Opponents", "9780593587898", "0593587898", ["Family businesses", "New York City", "Careers"]],
+    ["Without a Trace", "9780593587850", "0593587855", ["Second chances", "France", "Romance"]],
+    ["The Whittiers", "9780593587843", "0593587847", ["Siblings", "Grief", "New York City", "Family life"]],
+    ["The Affair", "9780593395547", "0593395549", ["Sisters", "Marriage", "Family conflict"]],
+    ["Spy", "9780593168189", "0593168186", ["Historical fiction", "World War II", "Espionage"]],
+    ["Accidental Heroes", "9780525590378", "0525590374", ["Suspense", "Aviation"]],
+    ["The Duchess", "9781524781934", "1524781932", ["Historical fiction", "France", "Inheritance"]],
+    ["Rushing Waters", "9780735210011", "0735210012", ["Natural disasters", "New York City", "Survival"]],
+    ["The Apartment", "9780735209992", "0735209995", ["Friendship", "New York City", "Careers"]],
+    ["Country", "9780804194631", "0804194637", ["Grief", "Music", "Second chances", "Romance"]],
+    ["Winners", "9780804121057", "0804121052", ["Disability", "Sports", "Second chances"]],
+    ["Until the End of Time", "9780307990914", "0307990915", ["Romance", "Faith", "Grief"]]
+  ].map(([title, isbn, asin, subjects]) => ({
+    title, author, isbn, asin, subjects, status: 'wishlist', format: 'Large print paperback'
+  }));
+
+  const checked = [
+    ["A Woman’s Place", ["Historical fiction", "Careers"]],
+    ["Felicia’s Favorites", ["Sisters", "Mothers and daughters", "Inheritance"]],
+    ["For Richer For Poorer", ["Fashion", "Family businesses", "Family life"]],
+    ["A Mother’s Love", ["Motherhood", "Suspense"]],
+    ["A Mind of Her Own", ["Historical fiction", "World War I", "France"]],
+    ["Never Say Never", ["France", "Second chances"]],
+    ["Resurrection", ["Second chances", "Loss"]],
+    ["Only the Brave", ["Historical fiction", "World War II", "Germany"]],
+    ["Never Too Late", ["Grief", "Mothers and daughters", "Second chances"]],
+    ["Happiness", ["Inheritance", "England", "Writing"]],
+    ["Beautiful", ["Fashion", "Survival", "Second chances"]],
+    ["High Stakes", ["Careers", "New York City", "Workplace relationships"]],
+    ["Invisible", ["Film", "Family life"]],
+    ["Flying Angels", ["Historical fiction", "World War II", "Friendship", "Nursing"]],
+    ["Complications", ["Hotels", "France", "Suspense"]],
+    ["Nine Lives", ["Romance", "Grief"]],
+    ["Finding Ashley", ["Sisters", "Adoption", "Family secrets"]],
+    ["Neighbors", ["California", "Natural disasters", "Friendship"]],
+    ["Royal", ["Historical fiction", "World War II", "Royalty"]],
+    ["Lost and Found", ["Second chances", "Family life"]],
+    ["Blue", ["Grief", "Homelessness", "New York City"]],
+    ["Pegasus", ["Historical fiction", "World War II", "Family separation"]],
+    ["Power Play", ["Careers", "Family life"]],
+    ["First Sight", ["Fashion", "France", "Romance"]],
+    ["Friends Forever", ["Friendship", "Coming of age"]],
+    ["Hotel Vendome", ["Hotels", "New York City", "Fathers and daughters"]],
+    ["Happy Birthday", ["Family life", "Romance"]],
+    ["One Day at a Time", ["Family life", "Romance"]],
+    ["A Good Woman", ["Historical fiction", "World War I"]],
+    ["Weddings", ["Weddings", "Mothers and daughters", "Second chances"]],
+    ["A Perfect Life", ["Mothers and daughters", "Careers"]],
+    ["All That Glitters", ["Grief", "Relationships"]],
+    ["A Gift of Hope", ["Memoir", "Homelessness", "Volunteering"]],
+    ["A Perfect Stranger", ["Marriage", "Romance"]],
+    ["Amazing Grace", ["California", "Natural disasters", "Friendship"]]
+  ].map(([title, subjects]) => ({title, author, subjects, status: 'owned'}));
+
+  // An editorial selection at the work level. A reader can choose their own edition.
+  const discover = [
+    {
+      title: "The Nightingale", author: "Kristin Hannah",
+      subjects: ["Historical fiction", "World War II", "France", "Sisters", "Survival"],
+      source: "https://kristinhannah.com/books/the-nightingale/"
+    },
+    {
+      title: "Firefly Lane", author: "Kristin Hannah",
+      subjects: ["Friendship", "Coming of age", "Motherhood", "Careers"],
+      source: "https://kristinhannah.com/books/firefly-lane/"
+    },
+    {
+      title: "Shanghai Girls", author: "Lisa See",
+      subjects: ["Historical fiction", "Sisters", "Immigration", "California"],
+      source: "https://lisasee.com/books/shanghai-girls/"
+    },
+    {
+      title: "The Island of Sea Women", author: "Lisa See",
+      subjects: ["Historical fiction", "Friendship", "Family sagas", "Korea"],
+      source: "https://lisasee.com/books/the-island-of-sea-women/"
+    },
+    {
+      title: "Someone Else’s Shoes", author: "Jojo Moyes",
+      subjects: ["Friendship", "Second chances", "Marriage", "England"],
+      source: "https://www.penguinrandomhouse.com/books/612681/someone-elses-shoes-by-jojo-moyes/9781984879318/"
+    },
+    {
+      title: "The Girl You Left Behind", author: "Jojo Moyes",
+      subjects: ["Historical fiction", "World War I", "Art", "France", "Grief"],
+      source: "https://www.penguinrandomhouse.com/books/312486/the-girl-you-left-behind-by-jojo-moyes/9780143125778/"
+    },
+    {
+      title: "Before We Were Yours", author: "Lisa Wingate",
+      subjects: ["Historical fiction", "Family secrets", "Family separation", "Adoption", "Siblings"],
+      source: "https://lisawingate.com/books/before-we-were-yours/"
+    },
+    {
+      title: "The Book of Lost Friends", author: "Lisa Wingate",
+      subjects: ["Historical fiction", "Family separation", "Family history", "Louisiana"],
+      source: "https://www.penguinrandomhouse.com/books/606795/the-book-of-lost-friends-by-lisa-wingate/9781984819901/"
+    },
+    {
+      title: "The Lions of Fifth Avenue", author: "Fiona Davis",
+      subjects: ["Historical fiction", "New York City", "Family secrets", "Libraries"],
+      source: "https://www.fionadavisbooks.com/the-lions-of-fifth-avenue"
+    },
+    {
+      title: "The Chelsea Girls", author: "Fiona Davis",
+      subjects: ["Historical fiction", "Friendship", "New York City", "Theater", "Hotels"],
+      source: "https://www.fionadavisbooks.com/the-chelsea-girls"
+    },
+    {
+      title: "The Gown", author: "Jennifer Robson",
+      subjects: ["Historical fiction", "Friendship", "Weddings", "Fashion", "Royalty"],
+      source: "https://www.hachette.co.uk/titles/jennifer-robson/the-gown/9781472262660/"
+    },
+    {
+      title: "Summer of ’69", author: "Elin Hilderbrand",
+      subjects: ["Historical fiction", "Siblings", "Family life", "Coming of age"],
+      source: "https://www.hachettebookgroup.com/titles/elin-hilderbrand/summer-of-69/9780316419994/"
+    }
+  ];
+
+  window.ShelfStarter = {wanted, checked, discover};
+})();
+
+</script>
+<script>
+/* Public book discovery is opt-in through these methods. Catalog records stay in the app. */
+(() => {
+  "use strict";
+
+  const api = "https://openlibrary.org";
+  const pageSize = 24;
+  const resultFields = "key,title,author_name,author_key,cover_i,first_publish_year,subject";
+  const cacheKey = "shelfcatalog.openlibrary.v1";
+  const freshFor = 7 * 24 * 60 * 60 * 1000;
+  const pending = new Map();
+  let memory = new Map();
+  let startQueue = Promise.resolve();
+  let nextStart = 0;
+  let retryAfter = 0;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+    if (Array.isArray(saved)) memory = new Map(saved.filter(entry =>
+      Array.isArray(entry) && typeof entry[0] === "string" && entry[1]?.time && entry[1]?.data
+    ));
+  } catch {
+    // Storage can be disabled for files opened directly from a PC.
+  }
+
+  function remember(url, data) {
+    memory.delete(url);
+    memory.set(url, { time: Date.now(), data });
+    while (memory.size > 36) memory.delete(memory.keys().next().value);
+    try {
+      const retained = [];
+      let length = 0;
+      for (const item of [...memory.entries()].reverse()) {
+        const size = JSON.stringify(item).length;
+        if (length + size > 1000000) continue;
+        retained.push(item);
+        length += size;
+      }
+      localStorage.setItem(cacheKey, JSON.stringify(retained.reverse()));
+    } catch {
+      // The in-memory cache still works.
+    }
+  }
+
+  function error(message, status = 0) {
+    const failure = new Error(message);
+    failure.status = status;
+    return failure;
+  }
+
+  async function requestJSON(path, params = {}) {
+    const target = new URL(path, api);
+    target.search = new URLSearchParams(params).toString();
+    const url = target.href;
+    const cached = memory.get(url);
+    if (cached && Date.now() - cached.time < freshFor) return cached.data;
+    if (pending.has(url)) return pending.get(url);
+
+    const run = (async () => {
+      // Reserve time for every actual request, including concurrent calls from different tabs in this UI.
+      const waitForSlot = startQueue.then(async () => {
+        const wait = Math.max(0, nextStart - Date.now());
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        if (Date.now() < retryAfter) throw error("Open Library has temporarily limited requests. Please try again in a minute.", 429);
+        nextStart = Date.now() + 1050;
+      });
+      startQueue = waitForSlot.catch(() => {});
+      let timer;
+      try {
+        await waitForSlot;
+        const controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), 8000);
+        const response = await fetch(url, { signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+        if (response.status === 429) {
+          const seconds = Number(response.headers.get("Retry-After"));
+          retryAfter = Date.now() + Math.max(60, Number.isFinite(seconds) ? seconds : 0) * 1000;
+          throw error("Open Library has temporarily limited requests. Please try again in a minute.", 429);
+        }
+        if (!response.ok) throw error("Open Library is temporarily unavailable. Please try again later.", response.status);
+        const data = await response.json();
+        if (!data || typeof data !== "object") throw error("Open Library returned an unreadable response.");
+        remember(url, data);
+        return data;
+      } catch (failure) {
+        if (cached) return cached.data;
+        if (typeof failure.status === "number") throw failure;
+        throw error(failure.name === "AbortError"
+          ? "Open Library took too long to respond. Please try again later."
+          : "Open Library could not be reached. Check your connection or try again later.");
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    pending.set(url, run);
+    try {
+      return await run;
+    } finally {
+      pending.delete(url);
+    }
+  }
+
+  function textKey(value) {
+    return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function titleKey(value) {
+    return textKey(String(value || "").replace(/\s*[:(]\s*(?:a novel|a memoir|large print(?: edition)?)\)?\s*$/i, ""));
+  }
+
+  function authorName(value) {
+    const name = String(value || "").split(";")[0].trim();
+    const parts = name.split(/,\s*/);
+    return parts.length === 2 && !/^(?:jr\.?|sr\.?|ii|iii|iv)$/i.test(parts[1]) ? parts[1] + " " + parts[0] : name;
+  }
+
+  function cleanISBN(value) {
+    const isbn = String(value || "").replace(/^ISBN(?:-?(?:10|13))?\s*:?\s*/i, "").replace(/[-\s]/g, "").toUpperCase();
+    if (/^\d{9}[\dX]$/.test(isbn)) {
+      const checksum = [...isbn].reduce((sum, c, i) => sum + (10 - i) * (c === "X" ? 10 : Number(c)), 0);
+      return checksum % 11 === 0 ? isbn : "";
+    }
+    if (!/^97[89]\d{10}$/.test(isbn)) return "";
+    const checksum = [...isbn].reduce((sum, c, i) => sum + Number(c) * (i % 2 ? 3 : 1), 0);
+    return checksum % 10 === 0 ? isbn : "";
+  }
+
+  function emptyBook(title, author) {
+    return { title, author, isbn: "", workKey: "", subjects: [], year: "", goodreadsId: "", status: "", rating: 0, coverId: null };
+  }
+
+  function mapped(doc) {
+    if (!doc || typeof doc.title !== "string" || !doc.title.trim()) return null;
+    const names = Array.isArray(doc.author_name) ? doc.author_name.filter(v => typeof v === "string") : [];
+    const book = emptyBook(doc.title, names.join("; "));
+    const workId = String(doc.key || "").match(/(?:^|\/)(OL\d+W)$/);
+    if (workId) book.workKey = "/works/" + workId[1];
+    book.subjects = (Array.isArray(doc.subject) ? doc.subject : []).filter(v => typeof v === "string").slice(0, 32);
+    book.coverId = Number(doc.cover_i) > 0 ? Number(doc.cover_i) : null;
+    book.year = doc.first_publish_year || "";
+    return book;
+  }
+
+  async function findWorks(params) {
+    const resp = await requestJSON("/search.json", { fields: resultFields, ...params });
+    if (!Array.isArray(resp.docs)) throw error("Open Library did not return a book list. Please try again later.");
+    return { books: resp.docs.map(mapped).filter(Boolean), total: Number(resp.numFound ?? resp.num_found) || 0 };
+  }
+
+  async function lookupISBN(value) {
+    const isbn = cleanISBN(value);
+    if (!isbn) return null;
+    // The keyed lookup identifies an edition. A general work's ISBN list can mix several print sizes.
+    const label = "ISBN:" + isbn;
+    let row;
+    try {
+      const records = await requestJSON("/api/books", { bibkeys: label, format: "json", jscmd: "data" });
+      row = records[label];
+    } catch (problem) {
+      if (problem.status !== 0 && problem.status !== 404) throw problem;
+    }
+    if (!row || typeof row.title !== "string") {
+      // The search service has a separate index and supports browser cross-origin GETs.
+      const result = await requestJSON("/search.json", {
+        q: "isbn:" + isbn, fields: resultFields + ",isbn", limit: 3
+      });
+      if (!Array.isArray(result.docs)) throw error("Open Library did not return a book list. Please try again later.");
+      const exact = result.docs.find(doc => (doc.isbn || []).includes(isbn));
+      const fallback = mapped(exact);
+      if (!fallback) return null;
+      // A work-level cover and date might describe a different binding.
+      return { ...fallback, isbn, coverId: null, year: "" };
+    }
+    const names = (row.authors || []).map(a => a.name).filter(Boolean);
+    const book = emptyBook(row.title, names.join("; "));
+    book.isbn = isbn;
+    book.subjects = (row.subjects || []).map(s => s.name).filter(Boolean).slice(0, 32);
+    const cover = String(row.cover?.medium || row.cover?.large || row.cover?.small || "").match(/\/b\/id\/(\d+)/i);
+    book.coverId = cover ? Number(cover[1]) : null;
+    book.year = (String(row.publish_date || "").match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/) || [""])[0];
+    const key = String(row.works?.[0]?.key || "").match(/(?:^|\/)(OL\d+W)$/);
+    if (key) book.workKey = "/works/" + key[1];
+    return book;
+  }
+
+  async function authorSearch(name, page = 1) {
+    const author = authorName(name);
+    if (!author) return { books: [], total: 0 };
+    return findWorks({ author, page: Math.max(1, Math.floor(Number(page) || 1)), limit: pageSize, lang: "en" });
+  }
+
+  function subjectList(values) {
+    const banned = /^(?:fiction|literature|novels?|bestsellers?|books?|fiction general|general|english|english fiction|american fiction|american literature|translations?\b.*|large (?:type|print).*|new york times bestseller.*|open library.*|accessible book.*|protected daisy.*|in library|internet archive.*|reading level.*|nyt.*|collection.*|lending library)$/;
+    const seen = new Set();
+    const result = [];
+    for (const value of values || []) {
+      const key = textKey(value);
+      if (!key || key.length < 4 || key.length > 72 || banned.test(key) || /\d{3}|[\\|<>]/.test(value) || seen.has(key)) continue;
+      seen.add(key);
+      result.push(String(value).trim());
+    }
+    return result;
+  }
+
+  async function enrich(seed) {
+    const subjects = subjectList(seed.subjects);
+    if (subjects.length || !seed.title) return subjects;
+    const params = { title: seed.title, limit: 3 };
+    if (seed.author) params.author = authorName(seed.author);
+    const result = await findWorks(params);
+    const hit = result.books.find(book => titleKey(book.title) === titleKey(seed.title) &&
+      (!seed.author || textKey(authorName(book.author)) === textKey(authorName(seed.author))));
+    return subjectList(hit?.subjects);
+  }
+
+  async function recommend(books) {
+    const entries = Array.isArray(books) ? books.filter(b => b && typeof b.title === "string") : [];
+    const positives = entries.filter(b => b.status !== "wishlist" && (!Number(b.rating) || Number(b.rating) >= 3))
+      .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+    if (!positives.length) return [];
+    const seeds = [];
+    for (const book of positives) {
+      const name = authorName(book.author);
+      if (!name || seeds.some(other => textKey(authorName(other.author)) === textKey(name))) continue;
+      seeds.push(book);
+      if (seeds.length === 2) break;
+    }
+    if (!seeds.length) return [];
+    const seenTitles = new Set(entries.map(b => titleKey(b.title)));
+    const seenKeys = new Set(entries.map(b => String(b.workKey || "").split("/").pop()).filter(Boolean));
+    const knownAuthors = new Set(entries.flatMap(b => String(b.author || "").split(";").map(name => textKey(authorName(name)))).filter(Boolean));
+    const same = [], adjacent = [];
+    let failure = null, success = false;
+
+    function add(bucket, book, reason) {
+      const title = titleKey(book.title);
+      const key = String(book.workKey || "").split("/").pop();
+      if (!title || seenTitles.has(title) || (key && seenKeys.has(key))) return;
+      seenTitles.add(title);
+      if (key) seenKeys.add(key);
+      bucket.push({ ...book, reason });
+    }
+
+    for (const seed of seeds) {
+      const name = authorName(seed.author);
+      try {
+        const { books: suggested } = await authorSearch(name);
+        success = true;
+        let count = 0;
+        for (const book of suggested) {
+          if (!book.author.split(";").some(a => textKey(authorName(a)) === textKey(name))) continue;
+          const prior = same.length;
+          add(same, book, "Another book by " + name + ", author of " + seed.title + ".");
+          if (same.length > prior && ++count === 3) break;
+        }
+        const subjects = await enrich(seed);
+        if (!subjects.length) continue;
+        const subject = subjects[0];
+        const words = textKey(subject).split(" ").join(" ");
+        const q = 'subject:"' + words + '" AND language:eng';
+        const related = await findWorks({ q, limit: pageSize, lang: "en" });
+        let otherCount = 0;
+        for (const book of related.books) {
+          if (!book.author || book.author.split(";").every(a => knownAuthors.has(textKey(authorName(a))))) continue;
+          const prior = adjacent.length;
+          add(adjacent, book, "Shares the subject “" + subject + "” with " + seed.title + ".");
+          if (adjacent.length > prior && ++otherCount === 3) break;
+        }
+      } catch (e) {
+        failure = e;
+        // A blocked connection affects all seeds. Avoid stacking retries for the same outage.
+        if (e.status === 429 || e.status === 0) break;
+      }
+    }
+    if (!success && failure) throw failure;
+    const result = [];
+    for (let i = 0; i < Math.max(same.length, adjacent.length); i++) {
+      if (same[i]) result.push(same[i]);
+      if (adjacent[i]) result.push(adjacent[i]);
+    }
+    return result;
+  }
+
+  function storeLinks(book = {}) {
+    const isbn = cleanISBN(book.isbn);
+    const term = isbn || [book.title, book.author].filter(Boolean).join(" ");
+    const encoded = encodeURIComponent(term);
+    const id = String(book.goodreadsId || "").trim();
+    const asin = (window.ShelfStarter?.wanted || []).find(entry => isbn && entry.isbn === isbn)?.asin || "";
+    return {
+      Amazon: /^[A-Z0-9]{10}$/.test(asin) ? "https://www.amazon.com/dp/" + asin : "https://www.amazon.com/s?i=stripbooks&k=" + encoded,
+      Walmart: "https://www.walmart.com/search?q=" + encoded,
+      "Barnes & Noble": "https://www.barnesandnoble.com/s/" + encoded,
+      Goodreads: /^\d+$/.test(id) ? "https://www.goodreads.com/book/show/" + id : "https://www.goodreads.com/search?q=" + encoded
+    };
+  }
+
+  window.ShelfCatalog = Object.freeze({ lookupISBN, authorSearch, recommend, storeLinks });
+})();
+
+</script>
+<script>
+(() => {
+  "use strict";
+  const state = {
+    tab: "for-you", name: "Danielle Steel", missing: false, page: 0,
+    remote: [], total: 0, authorNotice: "", authorBusy: false, authorNonce: 0,
+    online: [], recNotice: "", recBusy: false, recNonce: 0, fingerprint: "", more: false
+  };
+  const rank = { owned: 5, read: 4, reading: 3, wishlist: 2, other: 1 };
+  const labels = { owned: "Owned", read: "Read · ownership unmarked", reading: "Reading · ownership unmarked",
+    wishlist: "On your wish list", other: "In your catalog · ownership unmarked" };
+  const norm = v => window.ShelfRecords.norm(v);
+  const nameKey = name => norm(String(name || "").replace(/^([^,]+),\s*([^,]+)$/, "$2 $1"));
+  const authorKeys = author => String(author || "").split(/\s*;\s*/).map(nameKey).filter(Boolean);
+  const titleKey = title => norm(String(title || "").replace(/\s*(?::\s*a novel|\(a novel\)|\([^)]*,\s*#\d+[^)]*\))\s*$/i, ""));
+  const starter = () => [...window.ShelfStarter.wanted, ...window.ShelfStarter.checked, ...window.ShelfStarter.discover];
+  const esc = value => window.BR.esc(String(value ?? ""));
+  const view = () => window.BR.view();
+  function keys(b) {
+    const title = titleKey(b.title);
+    const lookup = authorKeys(b.author).map(a => "t:" + title + "|" + a);
+    if (b.workKey) lookup.push("w:" + String(b.workKey).split("/").pop());
+    if (b.isbn) lookup.push("i:" + String(b.isbn).replace(/[-\s]/g, "").toUpperCase());
+    if (b.goodreadsId) lookup.push("g:" + b.goodreadsId);
+    return lookup;
+  }
+  function indexBooks(books) {
+    const map = new Map();
+    for (const b of books) {
+      for (const k of keys(b)) {
+        const previous = map.get(k);
+        if (!previous || (rank[b.status] || 0) > (rank[previous.status] || 0)) map.set(k, b);
+      }
+    }
+    return map;
+  }
+  const match = (index, book) => keys(book).map(k => index.get(k)).filter(Boolean)
+    .sort((a, b) => (rank[b.status] || 0) - (rank[a.status] || 0))[0];
+  function unique(books) {
+    const seen = new Set();
+    return books.filter(b => {
+      const ids = keys(b);
+      if (ids.some(id => seen.has(id))) return false;
+      ids.forEach(id => seen.add(id));
+      return true;
+    });
+  }
+  const discoverable = book => ({ ...book, status: "" });
+  function mix(first, second) {
+    const mixed = [];
+    for (let i = 0; i < Math.max(first.length, second.length); i++) {
+      if (first[i]) mixed.push(first[i]);
+      if (second[i]) mixed.push(second[i]);
+    }
+    return mixed;
+  }
+  function localRecommendations(books, owned, all) {
+    const topics = new Map(), authors = new Map(), avoided = new Map(), avoidedTopics = new Map();
+    const sourceIndex = indexBooks(all);
+    const knownAuthorKeys = new Set();
+    for (const b of books) {
+      const rating = Number(b.rating) || 0;
+      const importance = rating === 5 ? 4 : rating === 4 ? 3 : rating === 3 ? 1.5 : 1;
+      const weight = b.status === "wishlist" ? importance * .4 : importance;
+      const low = rating && rating < 3;
+      const genreList = [...new Set([...(b.subjects || []), ...(match(sourceIndex, b)?.subjects || [])].map(norm))];
+      for (const key of authorKeys(b.author)) {
+        knownAuthorKeys.add(key);
+        if (low) { avoided.set(key, Math.max(avoided.get(key) || 0, 5 - rating)); continue; }
+        const prior = authors.get(key);
+        if (!prior || weight > prior.weight) authors.set(key, { weight, title: b.title });
+      }
+      for (const topic of genreList) {
+        if (!topic) continue;
+        if (low) { avoidedTopics.set(topic, Math.max(avoidedTopics.get(topic) || 0, (4-rating)/2)); continue; }
+        const previous = topics.get(topic);
+        if (!previous || weight > previous.weight) topics.set(topic, { weight, title: b.title });
+      }
+    }
+    const choices = all.filter(b => !match(owned, b));
+    const candidates = [];
+    for (const b of choices) {
+      const author = nameKey(b.author), sameAuthor = authors.get(author);
+      const hits = (b.subjects || []).map(label => ({label, seed: topics.get(norm(label))})).filter(h => h.seed)
+        .sort((a, b) => b.seed.weight - a.seed.weight);
+      const penalty = (avoided.get(author) || 0) +
+        Math.max(0, ...(b.subjects || []).map(s => avoidedTopics.get(norm(s)) || 0));
+      const score = (sameAuthor ? 1.5 * sameAuthor.weight : 0) +
+        hits.slice(0, 3).reduce((sum, hit) => sum + hit.seed.weight, 0) - penalty;
+      if (!sameAuthor && !hits.length || score <= 0) continue;
+      const reason = hits.length
+        ? "Shares “" + hits[0].label + "” with " + hits[0].seed.title + "."
+        : "Another book by " + b.author + ", author of " + sameAuthor.title + ".";
+      candidates.push({ ...discoverable(b), score, reason });
+    }
+    candidates.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+    const adjacent = candidates.filter(b => !knownAuthorKeys.has(nameKey(b.author)));
+    const familiar = candidates.filter(b => knownAuthorKeys.has(nameKey(b.author)));
+    return mix(adjacent, familiar);
+  }
+  function stamp(books) {
+    let hash = 0;
+    for (const b of books) {
+      const s = [b.title, b.author, b.isbn, b.workKey, b.status, b.rating, ...(b.subjects || [])].join("|");
+      for (let i=0; i<s.length; i++) hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+    }
+    return books.length + ":" + hash;
+  }
+  function resetAuthor() {
+    state.authorNonce++; state.remote = []; state.page = 0; state.total = 0; state.authorNotice = ""; state.authorBusy = false;
+  }
+  function renderRecommendations() {
+    const br = window.BR, books = br.books(), owned = indexBooks(books), all = starter();
+    const current = stamp(books);
+    if (current !== state.fingerprint) {
+      state.fingerprint = current; state.online = []; state.recNotice = ""; state.recBusy = false; state.recNonce++; state.more = false;
+    }
+    const local = localRecommendations(books, owned, all);
+    const merged = unique(mix(state.online.filter(b => !match(owned, b)), local));
+    const editorial = !merged.length;
+    const picks = editorial
+      ? window.ShelfStarter.discover.filter(b => !match(owned, b)).map(b => ({ ...discoverable(b), reason: (b.subjects || []).slice(0, 2).join(" · ") }))
+      : merged;
+    const shown = state.more ? picks : picks.slice(0, 10);
+    const positive = books.some(b => b.author && b.status !== "wishlist" && (!Number(b.rating) || Number(b.rating) >= 3));
+    const intro = editorial ? (books.length ? "These titles are from the included reading list. An online search can look beyond it using books in your catalog."
+      : "A starting selection of fiction. Add books or import Goodreads to get suggestions based on your own library.")
+      : "Suggestions use authors and subjects in your catalog, with extra weight for books you rate highly.";
+    document.getElementById("dis-content").innerHTML =
+      '<div class="sectionline"><h2>' + (editorial ? "Books to explore" : "Suggested for your shelves") + '</h2></div><p class="notice">' + intro + '</p>' +
+      '<div class="actionrow"><button class="plain" id="dis-online"' + (!positive || state.recBusy ? ' disabled' : '') + '>' +
+      (state.recBusy ? "Searching Open Library…" : "Find more online") + '</button></div>' +
+      '<p class="notice" role="status">' + esc(state.recNotice || (positive ? "Online discovery uses up to two books or authors and their subjects." : "")) + '</p>' +
+      (shown.length ? br.cards(shown) : '<p class="notice">Every title in the included reading list is already in your catalog.</p>') +
+      (picks.length > 10 ? '<button class="minor" id="dis-more">' + (state.more ? "Show fewer" : "Show all " + picks.length + " suggestions") + '</button>' : '');
+    document.getElementById("dis-online").onclick = async () => {
+      if (!positive || state.recBusy) return;
+      const nonce = ++state.recNonce;
+      state.recBusy = true; state.recNotice = "Looking for books by familiar and related authors."; renderRecommendations();
+      try {
+        const result = await window.ShelfCatalog.recommend(books);
+        if (nonce !== state.recNonce) return;
+        state.online = result.map(discoverable);
+        state.recNotice = result.length ? "Added suggestions from Open Library to this list." : "Open Library returned no further matches for these books.";
+      } catch (e) {
+        if (nonce !== state.recNonce) return;
+        state.recNotice = e.message + " Your offline suggestions are still available.";
+      } finally {
+        if (nonce === state.recNonce) {
+          state.recBusy = false;
+          if (br.current() === "discover" && state.tab === "for-you") renderRecommendations();
+        }
+      }
+    };
+    const more = document.getElementById("dis-more");
+    if (more) more.onclick = () => { state.more = !state.more; renderRecommendations(); };
+  }
+
+  function drawAuthorResults() {
+    const br = window.BR, root = document.getElementById("dis-results");
+    if (!root) return;
+    const books = br.books(), owned = indexBooks(books), needle = nameKey(state.name);
+    const exact = b => needle && authorKeys(b.author).includes(needle);
+    const bundled = starter().filter(exact);
+    const combined = unique([...bundled.map(discoverable), ...state.remote.filter(exact).map(discoverable), ...books.filter(exact)]);
+    const tagged = combined.map(b => {
+      const saved = match(owned, b);
+      return { ...b, status: saved?.status || "", reason: saved ? (labels[saved.status] || labels.other) : "Not in your catalog" };
+    });
+    const visible = state.missing ? tagged.filter(b => b.status !== "owned") : tagged;
+    const savedCount = tagged.filter(b => b.status === "owned").length;
+    const summary = combined.length ? (combined.length + (combined.length === 1 ? " title found" : " titles found") +
+      " · " + savedCount + " owned · " + (combined.length - savedCount) + " without a recorded owned copy.") :
+      (needle ? "No exact author matches in the included list or your catalog. Search online to check Open Library." : "Enter an author’s first and last name.");
+    const sourceInfo = bundled.length && needle === "danielle steel"
+      ? "Includes all 58 titles from the photographed checklist. Search online for more of her books." : "";
+    root.innerHTML = '<p class="notice" role="status">' + esc(summary) + '</p>' +
+      (sourceInfo ? '<p class="detail">' + sourceInfo + '</p>' : '') +
+      (state.authorNotice ? '<p class="msg" role="status">' + esc(state.authorNotice) + '</p>' : '') +
+      (visible.length ? br.cards(visible) : combined.length ? '<p class="notice">All matching titles are marked owned.</p>' : '') +
+      (state.page && state.page * 24 < state.total ? '<button class="plain" id="dis-next"' + (state.authorBusy ? ' disabled' : '') +
+        '>Load next page</button>' : "");
+    const next = document.getElementById("dis-next");
+    if (next) next.onclick = () => runAuthor(state.page + 1);
+    const search = document.getElementById("dis-search");
+    search.disabled = state.authorBusy || !state.name.trim();
+    search.textContent = state.authorBusy ? "Searching…" : "Search Open Library";
+  }
+  async function runAuthor(page) {
+    if (state.authorBusy || !state.name.trim()) return;
+    const nonce = ++state.authorNonce, query = state.name;
+    state.authorBusy = true;
+    state.authorNotice = "Searching Open Library for " + query + "…";
+    drawAuthorResults();
+    try {
+      const result = await window.ShelfCatalog.authorSearch(query, page);
+      if (state.authorNonce !== nonce) return;
+      const hits = result.books.filter(b => authorKeys(b.author).includes(nameKey(query)));
+      state.page = page; state.total = result.total;
+      state.remote = unique([...(page > 1 ? state.remote : []), ...hits]);
+      const lastPage = Math.ceil(result.total / 24);
+      state.authorNotice = result.total ? "Open Library · page " + page + " of " + Math.max(page,lastPage) + ". " + hits.length +
+        (hits.length === 1 ? " exact author match" : " exact author matches") + " on this page." : "Open Library returned no books for this author.";
+    } catch (e) {
+      if (state.authorNonce !== nonce) return;
+      state.authorNotice = e.message + " Local matches are still shown.";
+    } finally {
+      if (state.authorNonce === nonce) {
+        state.authorBusy = false;
+        if (window.BR.current() === "discover" && state.tab === "author") drawAuthorResults();
+      }
+    }
+  }
+  function renderAuthor() {
+    document.getElementById("dis-content").innerHTML =
+      '<form class="formline" id="dis-author-form"><label for="dis-name">Author name<input type="search" id="dis-name" maxlength="200" autocomplete="off" value="' +
+      esc(state.name) + '"></label><button class="btn" type="submit" id="dis-search">Search Open Library</button></form>' +
+      '<div class="tools"><label style="display:inline-flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" id="dis-filter"' +
+      (state.missing ? ' checked' : '') + '>Hide books I own</label></div><div id="dis-results"></div>';
+    document.getElementById("dis-name").oninput = e => { state.name = e.target.value; resetAuthor(); drawAuthorResults(); };
+    document.getElementById("dis-filter").onchange = e => { state.missing = e.target.checked; drawAuthorResults(); };
+    document.getElementById("dis-author-form").onsubmit = e => { e.preventDefault(); runAuthor(1); };
+    drawAuthorResults();
+  }
+  function render() {
+    const root = view();
+    root.innerHTML = '<div class="section-title"><h1>Discover</h1></div><div class="tabs" aria-label="Discovery views">' +
+      [["for-you", "For you"], ["author", "By author"]].map(([key, label]) => '<button class="tab' + (state.tab === key ? ' sel' : '') +
+        '" aria-pressed="' + (state.tab === key) + '" data-dis-tab="' + key + '">' + label + '</button>').join("") + '</div><div id="dis-content"></div>';
+    root.querySelectorAll("[data-dis-tab]").forEach(button => {
+      button.onclick = () => { state.tab = button.dataset.disTab; render(); };
+    });
+    if (state.tab === "author") renderAuthor(); else renderRecommendations();
+  }
+  window.BookDiscovery = { render };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const storageKey = 'bookroom.inventory.v1';
+  const node = id => document.getElementById(id);
+  const locations = () => window.ShelfLocations;
+  const clean = value => String(value || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+  const folded = value => clean(value).toLowerCase();
+  const esc = value => window.BR.esc(value);
+  const sortNames = (a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'});
+  let active;
+  let savedLocations = [];
+  let savedJSON;
+
+  function readState() {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return {locations: [], active: null};
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.locations)) throw Error('Invalid shelf settings');
+    return {locations: data.locations, active: locations().normalize(data.active)};
+  }
+
+  function uniquePoints(points) {
+    const index = new Map();
+    for (const entry of points) {
+      const point = locations().normalize(entry);
+      if (!point) continue;
+      const key = JSON.stringify([folded(point.section), folded(point.shelf)]);
+      if (!index.has(key)) index.set(key, point);
+    }
+    return [...index.values()];
+  }
+
+  function currentLocation() {
+    if (active === undefined) {
+      try { active = readState().active; } catch { active = null; }
+    }
+    return active ? {...active} : null;
+  }
+
+  function knownLocations() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw !== savedJSON) {
+        const data = readState();
+        savedLocations = uniquePoints([...data.locations, data.active]);
+        savedJSON = raw;
+      }
+    } catch { /* Saved book records still supply their known locations. */ }
+    const marked = (window.BR?.books() || []).flatMap(book => locations().list(book));
+    return uniquePoints([...savedLocations, ...marked]);
+  }
+
+  // Read the latest location list before changing it so other windows can add shelf names too.
+  function persist(additions, newActive, completing = false) {
+    try {
+      const data = readState();
+      const before = uniquePoints(data.locations);
+      const next = uniquePoints([...before, ...additions]);
+      let storedActive = data.active;
+      if (newActive !== undefined) {
+        if (!completing || locations().same(data.active, active)) storedActive = newActive;
+      }
+      const raw = JSON.stringify({locations: next, active: storedActive});
+      localStorage.setItem(storageKey, raw);
+      if (newActive !== undefined) active = newActive ? {...newActive} : null;
+      savedLocations = next;
+      savedJSON = raw;
+      return next.length - before.length;
+    } catch {
+      throw Error('Bookroom could not save the shelf names on this PC. Check browser storage, then try again.');
+    }
+  }
+
+  function importLocations(points) {
+    return Array.isArray(points) && points.length ? persist(points, undefined) : 0;
+  }
+
+  function finish() {
+    currentLocation();
+    persist([], null, true);
+  }
+
+  function namesAt(points, section) {
+    const names = new Map();
+    for (const point of points) {
+      if (section && folded(section) !== folded(point.section)) continue;
+      const name = section ? point.shelf : point.section;
+      if (!names.has(folded(name))) names.set(folded(name), name);
+    }
+    return [...names.values()];
+  }
+
+  function canonicalPoint(point, points) {
+    const section = namesAt(points).find(name => folded(name) === folded(point.section)) || point.section;
+    const shelf = namesAt(points, section).find(name => folded(name) === folded(point.shelf)) || point.shelf;
+    return {section, shelf};
+  }
+
+  function increment(name) {
+    const match = /^(.*?)(\d+)$/u.exec(name);
+    if (!match) return '';
+    const n = Number(match[2]);
+    if (!Number.isSafeInteger(n + 1)) return '';
+    return match[1] + String(n + 1).padStart(match[2].length, '0');
+  }
+
+  function nextName(current, names, prefix) {
+    const numbered = increment(current);
+    if (numbered) return numbered;
+    const index = names.findIndex(name => folded(name) === folded(current));
+    if (index >= 0 && index < names.length - 1) return names[index + 1];
+    let count = names.length + 1;
+    const taken = new Set(names.map(folded));
+    while (taken.has(folded(prefix + ' ' + count))) count++;
+    return prefix + ' ' + count;
+  }
+
+  // Known names use a native touch picker. New names can be entered with the on-screen keyboard.
+  function nameField(id, label, names, proposed, otherLabel) {
+    const options = [...names].sort(sortNames);
+    if (proposed && !options.some(name => folded(name) === folded(proposed))) options.push(proposed);
+    const hasNames = names.length > 0;
+    return '<div class="inventory-field"><label for="' + id + (hasNames ? 'Select' : 'Name') + '">' + label + '</label>' +
+      (hasNames ? '<select id="' + id + 'Select">' + options.map(name =>
+        '<option value="' + esc(name) + '"' + (folded(name) === folded(proposed) ? ' selected' : '') + '>' +
+        esc(name) + '</option>').join('') + '<option value="">' + otherLabel + '</option></select>' : '') +
+      '<input id="' + id + 'Name" type="text" maxlength="100" autocomplete="off" aria-label="' + label +
+      ' name" placeholder="' + (id === 'inventorySection' ? 'e.g. Living room' : 'e.g. Top shelf') + '" ' +
+      (hasNames ? 'hidden disabled' : 'required value="' + esc(proposed) + '"') + '></div>';
+  }
+
+  function picker(container, suggested, title, confirmText, submit, cancel) {
+    const points = knownLocations();
+    const sections = namesAt(points);
+    const shelfSuggestions = section => namesAt(points, section);
+    container.innerHTML = '<form class="inventory-picker"><h3>' + esc(title) + '</h3>' +
+      '<div class="inventory-fields"><div id="inventorySectionField">' +
+      nameField('inventorySection', 'Section', sections, suggested.section, 'Enter a new section…') +
+      '</div><div id="inventoryShelfField"></div></div><p class="inventory-help">Use the names on your shelves, or keep the suggested numbers.</p>' +
+      '<div class="inventory-form-actions"><button type="submit" class="btn">' + esc(confirmText) + '</button>' +
+      '<button type="button" class="plain" id="inventoryPickerCancel">Cancel</button></div>' +
+      '<p id="inventoryPickerError" class="inventory-error" role="alert"></p></form>';
+
+    function value(id) {
+      const select = node(id + 'Select');
+      return clean(select?.value || node(id + 'Name').value);
+    }
+    function bindField(id, change) {
+      const select = node(id + 'Select'), input = node(id + 'Name');
+      if (select) select.onchange = () => {
+        const custom = !select.value;
+        input.hidden = !custom;
+        input.disabled = !custom;
+        input.required = custom;
+        if (custom) { input.focus(); input.select(); }
+        if (change) change();
+      };
+      if (change) input.oninput = change;
+      input.onfocus = () => input.select();
+    }
+    function updateShelves(initial = false) {
+      const section = value('inventorySection');
+      const names = section ? shelfSuggestions(section) : [];
+      const proposed = initial ? suggested.shelf : 'Shelf 1';
+      node('inventoryShelfField').innerHTML = nameField('inventoryShelf', 'Shelf', names, proposed, 'Enter a new shelf…');
+      bindField('inventoryShelf');
+    }
+    updateShelves(true);
+    bindField('inventorySection', () => updateShelves());
+    node('inventoryPickerCancel').onclick = cancel;
+    container.querySelector('form').onkeydown = event => {
+      if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); cancel();}
+    };
+    container.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const point = locations().normalize({section: value('inventorySection'), shelf: value('inventoryShelf')});
+      const message = node('inventoryPickerError');
+      if (!point) { message.textContent = 'Enter both a section and a shelf to continue.'; return; }
+      try { submit(canonicalPoint(point, points)); }
+      catch (error) { message.textContent = error.message; }
+    };
+  }
+
+  function start(requested) {
+    const explicit = locations().normalize(requested);
+    const current = currentLocation();
+    if (explicit || (current && !requested)) {
+      try {
+        if (explicit) {
+          const point = canonicalPoint(explicit, knownLocations());
+          persist([point], point);
+        }
+        window.BookScanner.openShelf();
+      } catch (error) { window.BR.toast(error.message); }
+      return;
+    }
+    const points = knownLocations();
+    const section = clean(requested?.section) || namesAt(points)[0] || 'Section 1';
+    const shelf = namesAt(points, section)[0] || 'Shelf 1';
+    window.BR.showDialog('Start a shelf scan', '<div id="inventorySetup"></div>');
+    picker(node('inventorySetup'), {section, shelf}, 'Where are you scanning?', 'Start scanning', point => {
+      persist([point], point);
+      window.BookScanner.openShelf();
+    }, () => window.BR.closeDialog());
+  }
+
+  function arrow() {
+    return '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>';
+  }
+
+  function countLabel(point) {
+    const count = window.BR.books().filter(book =>
+      locations().list(book).some(location => locations().same(location, point))).length;
+    return count + (count === 1 ? ' book on this shelf' : ' books on this shelf');
+  }
+
+  function refreshCount() {
+    const target = node('inventoryBookCount');
+    const point = currentLocation();
+    if (target && point) target.textContent = countLabel(point);
+  }
+
+  function controlsHTML() {
+    const point = currentLocation();
+    if (!point) return '';
+    const points = knownLocations();
+    const shelf = nextName(point.shelf, namesAt(points, point.section), 'Shelf');
+    return '<section class="inventory-panel" aria-label="Shelf scanning controls">' +
+      '<div class="inventory-place" role="status"><div><span>Section</span><strong>' + esc(point.section) +
+      '</strong></div><div><span>Shelf</span><strong>' + esc(point.shelf) + '</strong></div>' +
+      '<small class="inventory-count" id="inventoryBookCount">' + countLabel(point) + '</small></div>' +
+      '<div id="inventoryActions"><div class="inventory-steps"><button type="button" id="inventoryNextShelf">' +
+      '<span><strong>Next shelf</strong><small>' + esc(shelf) + '</small></span>' + arrow() +
+      '</button><button type="button" id="inventoryNextSection"><span><strong>Next section</strong><small>' +
+      esc(increment(point.section) || 'Choose section') + '</small></span>' + arrow() + '</button></div>' +
+      '<div class="inventory-options"><button type="button" class="minor" id="inventoryChoose">Choose location</button>' +
+      '<button type="button" class="minor" id="inventoryFinish">Finish scanning</button></div></div>' +
+      '<div id="inventoryEditor" hidden></div><p role="alert" class="inventory-error" id="inventoryActionError"></p></section>';
+  }
+
+  function bindControls({onChange, onFinish}) {
+    const current = currentLocation();
+    if (!current || !node('inventoryNextShelf')) return;
+    const points = knownLocations();
+    function go(point) {
+      const next = canonicalPoint(point, points);
+      persist([next], next);
+      onChange();
+    }
+    function action(handler) {
+      return () => {
+        try { handler(); }
+        catch (error) { node('inventoryActionError').textContent = error.message; }
+      };
+    }
+    function setPicking(open) {
+      node('inventoryActions').hidden = open;
+      node('inventoryEditor').hidden = !open;
+      const form = node('isbnScanForm');
+      if (form) form.inert = open;
+      const manual = node('manualScan');
+      if (manual) manual.disabled = open;
+    }
+    function choose(point, title, button) {
+      setPicking(true);
+      picker(node('inventoryEditor'), point, title, button, point => {
+        setPicking(false);
+        try { go(point); } catch (error) { setPicking(true); throw error; }
+      }, () => {
+        setPicking(false);
+        node('isbnScan')?.focus();
+      });
+      (node('inventorySectionSelect') || node('inventorySectionName'))?.focus();
+    }
+    node('inventoryNextShelf').onclick = action(() => go({
+      section: current.section, shelf: nextName(current.shelf, namesAt(points, current.section), 'Shelf')
+    }));
+    node('inventoryNextSection').onclick = action(() => {
+      const section = nextName(current.section, namesAt(points), 'Section');
+      const next = {section, shelf: 'Shelf 1'};
+      if (increment(current.section)) go(next);
+      else choose(next, 'Move to the next section', 'Start this section');
+    });
+    node('inventoryChoose').onclick = () => choose(current, 'Choose a section and shelf', 'Scan here');
+    node('inventoryFinish').onclick = action(() => {finish(); onFinish();});
+  }
+
+  window.BookInventory = {start, currentLocation, knownLocations, importLocations, controlsHTML, bindControls, refreshCount, finish};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const preference = 'bookroom.scan-sound.v1';
+  const patterns = {
+    // Each note specifies its start offset, frequency in Hz and duration.
+    saved: {volume:0.11, notes:[[0, 660, 0.06], [0.075, 880, 0.10]]},
+    invalid: {volume:0.15, notes:[[0, 196, 0.095], [0.14, 196, 0.095]]},
+    review: {volume:0.08, notes:[[0, 440, 0.12]]}
+  };
+  let enabled = true, context = null, pending = null;
+  const cues = new Set();
+  try { enabled = localStorage.getItem(preference) !== 'false'; } catch {}
+
+  function stop(cue) {
+    for (const voice of cue.voices) {
+      voice.gain.disconnect();
+      try { voice.osc.stop(); } catch {}
+    }
+    cues.delete(cue);
+  }
+
+  function sound(kind) {
+    const now = context.currentTime;
+    // Keep one upcoming cue during bursts. Preserve an invalid-scan alert if a
+    // background book lookup finishes before that alert starts.
+    for (const cue of cues) {
+      if (cue.start > now) {
+        if (cue.kind === 'invalid' && kind !== 'invalid') return;
+        stop(cue);
+      }
+    }
+    const start = Math.max(now, ...Array.from(cues, cue => cue.end));
+    const cue = {kind, start, end:start, voices:new Set()};
+    cues.add(cue);
+    const {notes, volume} = patterns[kind];
+    try {
+      for (const [offset, frequency, duration] of notes) {
+        const begin = start + offset, end = begin + duration;
+        const osc = context.createOscillator(), gain = context.createGain();
+        const voice = {osc, gain};
+        cue.voices.add(voice);
+        cue.end = end;
+        osc.type = kind === 'invalid' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(frequency, begin);
+        gain.gain.setValueAtTime(0.0001, begin);
+        gain.gain.exponentialRampToValueAtTime(volume, begin + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain);
+        gain.connect(context.destination);
+        osc.onended = () => {
+          osc.disconnect();
+          gain.disconnect();
+          cue.voices.delete(voice);
+          if (!cue.voices.size) cues.delete(cue);
+        };
+        osc.start(begin);
+        osc.stop(end);
+      }
+    } catch { stop(cue); }
+  }
+
+  function unlock() {
+    if (!enabled) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      if (!context || context.state === 'closed') context = new Audio();
+      if (context.state !== 'running') {
+        context.resume().then(() => {
+          const item = pending;
+          pending = null;
+          if (enabled && context.state === 'running' && item && Date.now() - item.created < 500) sound(item.kind);
+        }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  function play(kind) {
+    if (!enabled || !Object.hasOwn(patterns, kind)) return;
+    if (context?.state === 'running') { pending = null; sound(kind); return; }
+    pending = {kind, created:Date.now()};
+    unlock();
+    // On some systems a newly created context is already running.
+    if (pending && context?.state === 'running') { pending = null; sound(kind); }
+  }
+
+  function bind(button, returnFocus) {
+    if (!button) return;
+    function update() {
+      button.textContent = enabled ? 'Sound on' : 'Sound off';
+      button.setAttribute('aria-pressed', String(enabled));
+      button.setAttribute('aria-label', 'Scan sounds');
+    }
+    update();
+    button.onclick = () => {
+      enabled = !enabled;
+      try { localStorage.setItem(preference, String(enabled)); } catch {}
+      pending = null;
+      if (enabled) play('saved');
+      else for (const cue of cues) stop(cue);
+      update();
+      returnFocus?.();
+    };
+  }
+
+  window.BookScanAudio = {unlock, play, bind};
+})();
+
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const queue = [];
+  const pendingPrefix = "bookroom.pending.scan.";
+  let serial = 0, active = 0, pair = null, shelfMode = false, restored = false, queueStorageIssue = false;
+  const locationLabel = point => point.section + " · " + point.shelf;
+
+  function snapshotLocation() {
+    const point = shelfMode && window.BookInventory.currentLocation();
+    return point ? { section: point.section, shelf: point.shelf } : null;
+  }
+
+  function samePoint(a, b) {
+    if (!a || !b) return !a && !b;
+    return window.ShelfLocations.same(a, b);
+  }
+
+  function nextStorageKey() {
+    return pendingPrefix + (globalThis.crypto?.randomUUID?.() ||
+      Date.now().toString(36) + Math.random().toString(36).slice(2));
+  }
+
+  // Jobs use separate keys so a second tab cannot overwrite the whole queue.
+  function remember(entry) {
+    try {
+      if (entry.state === "done" || entry.state === "removed") {
+        localStorage.removeItem(entry.storageKey);
+      } else {
+        const {created, isbn, upc, supplement, location, book, desiredStatus, conflicts, choice, state, message} = entry;
+        localStorage.setItem(entry.storageKey, JSON.stringify({
+          created, isbn, upc, supplement, location, book, desiredStatus, conflicts, choice, state, message
+        }));
+      }
+    } catch { queueStorageIssue = true; }
+  }
+
+  function restorePending() {
+    if (restored) return;
+    restored = true;
+    const found = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(pendingPrefix)) continue;
+        try {
+          const row = JSON.parse(localStorage.getItem(key));
+          if (!row || !(row.isbn || row.upc || row.book?.title)) continue;
+          if (!["queued","looking","details","retail","error","conflict"].includes(row.state)) continue;
+          if (row.location && (typeof row.location.section !== "string" || typeof row.location.shelf !== "string")) continue;
+          if (row.state === "looking") row.state = "queued";
+          found.push({...row, storageKey: key, version: 0});
+        } catch { queueStorageIssue = true; }
+      }
+    } catch { queueStorageIssue = true; }
+    found.sort((a,b) => a.created - b.created);
+    for (const row of found) queue.push({...row, id: ++serial});
+  }
+
+  function pendingCount() {
+    restorePending();
+    return queue.filter(row => row.state !== "done").length;
+  }
+
+  const node = id => document.getElementById(id);
+  const audio = window.BookScanAudio;
+  const esc = value => window.BR.esc(String(value ?? ""));
+  const read = value => window.ShelfRecords.barcode(value);
+  const baseCode = value => {
+    const code = String(value || "");
+    return code.length === 13 && code.startsWith("0") ? code.slice(1) : code;
+  };
+
+  function line(action, label, id, style = "minor") {
+    return '<button type="button" class="' + style + '" data-scanaction="' + action +
+      '" data-entry="' + id + '">' + esc(label) + '</button>';
+  }
+
+  function note(message, error = false) {
+    const target = node("scanMessage");
+    if (!target) return;
+    target.className = message ? "msg" + (error ? " error" : "") : "notice";
+    target.textContent = message || "";
+  }
+
+  function formLabel() {
+    if (!node("scanLabel")) return;
+    node("scanLabel").textContent = pair ? "Inside-cover ISBN for UPC " + pair.upc : "ISBN or retail barcode";
+    node("stopPair").classList.toggle("hidden", !pair);
+  }
+
+  function matchingRetail(entry) {
+    const code = baseCode(entry.upc);
+    return window.BR.books().filter(book => [book.upc, ...(Array.isArray(book.upcs) ? book.upcs : [])]
+      .some(value => value && baseCode(value) === code));
+  }
+
+  function render() {
+    const list = node("scanQueue");
+    if (!list) return;
+    const items = queue.slice().reverse();
+    const counts = {};
+    for (const item of items) counts[item.state] = (counts[item.state] || 0) + 1;
+    const pending = (counts.queued || 0) + (counts.looking || 0);
+    const review = (counts.retail || 0) + (counts.details || 0) + (counts.error || 0) + (counts.conflict || 0);
+    const storageNotice = node("queueStorageIssue");
+    if (storageNotice) storageNotice.textContent = queueStorageIssue ?
+      "This browser could not save the pending scan list. Finish reviewing your scans before closing this window." : "";
+    node("scanCount").textContent = items.length ? [pending + " pending", review + " to review",
+      (counts.done || 0) + " finished"].join(" · ") : "";
+    node("clearFinished").classList.toggle("hidden", !counts.done);
+    // Keep actionable rows visible even during a long scanning session.
+    const visible = items.filter(e => e.state !== "done").concat(items.filter(e => e.state === "done").slice(0, 12));
+    list.innerHTML = visible.map(item => {
+      const code = esc(item.isbn || item.upc);
+      const title = item.book?.title ? esc(item.book.title) : code;
+      let actions = "";
+      if (item.state === "retail") {
+        actions = line("pair", "Scan inside ISBN", item.id) + line("manual", "Enter title", item.id);
+        const matches = matchingRetail(item);
+        item.matches = matches;
+        actions += matches.map((book, i) => line("match-" + i, "Confirm “" + book.title +
+          "”" + (book.author ? " by " + book.author : "") + (book.isbn ? " · " + book.isbn : ""), item.id)).join("");
+      } else if (item.state === "details") {
+        actions = line("manual", "Enter book details", item.id) + line("retry", "Try lookup again", item.id);
+      } else if (item.state === "looking" || item.state === "queued") {
+        actions = line("manual", "Enter details now", item.id);
+      } else if (item.state === "conflict") {
+        actions = (item.conflicts || []).map((point, index) =>
+          line("move-" + index, "Move from " + locationLabel(point), item.id)).join("") +
+          line("copy", "Keep existing locations and add this copy", item.id);
+      } else if (item.state === "error") {
+        actions = line("save", "Retry saving", item.id);
+      }
+      if (item.state !== "done") actions += line("remove", "Remove scan", item.id);
+      return '<div class="' + (item.state === "done" ? "msg" : "pending") + '"><strong>' + title +
+        '</strong>' + (item.location ? '<div class="scan-place">' + esc(locationLabel(item.location)) + '</div>' : '') +
+        '<div class="detail">' + esc(item.message) + '</div>' +
+        (actions ? '<div class="actionrow">' + actions + '</div>' : "") + '</div>';
+    }).join("");
+  }
+
+  function exactISBN(code) {
+    for (const item of [...window.BR.books(), ...(window.ShelfStarter?.wanted || [])]) {
+      if (item.isbn && read(item.isbn).code === code && item.title) return item;
+    }
+    return null;
+  }
+
+  function save(entry, data, status = "owned", choice = null) {
+    entry.book = data;
+    entry.desiredStatus = status;
+    entry.choice = choice;
+    const book = { ...data, status };
+    if (entry.isbn) book.isbn = entry.isbn;
+    if (entry.upc) {
+      const upcs = [...new Set([...(book.upcs || []), book.upc, entry.upc].filter(Boolean))];
+      book.upc = book.upc || entry.upc;
+      book.upcs = upcs;
+      if (entry.supplement) book.upcSupplement = entry.supplement;
+    }
+    try {
+      const result = entry.location ? window.BR.commitLocated(book, entry.location, choice || undefined) : window.BR.commit([book]);
+      if (result.needsChoice) {
+        entry.state = "conflict";
+        entry.conflicts = result.conflicts;
+        entry.message = "This edition is already shelved elsewhere. Choose the copy you moved, or add another copy here.";
+        remember(entry); audio.play("review"); render(); return;
+      }
+      delete entry.conflicts;
+      entry.state = "done";
+      const destination = status === "owned" ? "your library" : "your catalog";
+      entry.message = (result.added ? "Added to " + destination : result.updated ?
+        "Updated in " + destination : "Already in " + destination) + ".";
+      if (entry.location) entry.message = (result.added || result.updated ? "Saved on " : "Already on ") +
+        locationLabel(entry.location) + ".";
+      if (entry.upc) entry.message += " Retail code " + entry.upc + ".";
+      remember(entry);
+    } catch (e) {
+      entry.state = "error";
+      entry.message = "Could not save this book. " + (e.message || "Try saving again.");
+      remember(entry);
+      audio.play("review");
+      render();
+      return;
+    }
+    audio.play("saved");
+    window.BR.refresh();
+    window.BookInventory?.refreshCount?.();
+    render();
+  }
+
+  async function lookup(entry) {
+    const token = ++entry.version;
+    entry.state = "looking"; entry.message = "Looking up this edition online…";
+    let timer;
+    try {
+      const book = await Promise.race([
+        window.ShelfCatalog.lookupISBN(entry.isbn),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("The lookup timed out.")), 24000); })
+      ]);
+      if (entry.version !== token || !queue.includes(entry)) return;
+      if (book?.title && (!book.isbn || read(book.isbn).code === entry.isbn)) save(entry, book);
+      else { entry.state = "details"; entry.message = "No matching edition found. Enter the title and author to save this ISBN."; }
+    } catch (e) {
+      if (entry.version === token && queue.includes(entry)) {
+        entry.state = "details"; entry.message = (e.message || "Online lookup is unavailable.") + " You can enter this book by hand.";
+      }
+    } finally {
+      clearTimeout(timer);
+      if (entry.version === token && queue.includes(entry)) {
+        remember(entry);
+        if (entry.state === "details") audio.play("review");
+      }
+      active--; render(); pump();
+    }
+  }
+
+  function pump() {
+    while (active < 2) {
+      const next = queue.find(entry => entry.state === "queued");
+      if (!next) break;
+      active++; void lookup(next);
+    }
+    render();
+  }
+
+  function beginISBN(entry, isbn) {
+    entry.isbn = isbn;
+    const found = exactISBN(isbn);
+    if (found) save(entry, found);
+    else { entry.state = "queued"; entry.message = "Waiting for an online lookup…"; remember(entry); pump(); }
+  }
+
+  function makeEntry(location) {
+    const entry = { id: ++serial, created: Date.now(), storageKey: nextStorageKey(), version: 0,
+      state: "", isbn: "", upc: "", supplement: "", book: null, location };
+    queue.push(entry);
+    return entry;
+  }
+
+  function scan(raw) {
+    audio.unlock();
+    const location = snapshotLocation();
+    if (shelfMode && !location) { note("Choose a section and shelf before scanning the next book.", true); audio.play("review"); return; }
+    const result = read(raw);
+    if (result.type === "invalid") { note(result.message, true); audio.play("invalid"); return; }
+    if (pair && result.type !== "isbn") {
+      note("This is another retail code. Scan the 978 or 979 ISBN inside the book, or enter its title.", true);
+      audio.play("review");
+      return;
+    }
+    note("");
+    if (pair) {
+      const target = pair; pair = null; formLabel();
+      beginISBN(target, result.code); return;
+    }
+    if (result.type === "isbn") {
+      const existing = queue.find(item => item.isbn === result.code && samePoint(location, item.location) && item.state !== "done");
+      if (existing) { note("This ISBN is already in your scan queue."); audio.play("review"); return; }
+      beginISBN(makeEntry(location), result.code);
+    } else {
+      const entry = makeEntry(location);
+      entry.upc = result.code; entry.supplement = result.supplement || "";
+      entry.state = "retail";
+      entry.message = "Retail barcode. Older paperbacks can share this code. Confirm the title or scan the ISBN inside the front cover.";
+      remember(entry); audio.play("review"); render();
+    }
+  }
+
+  function manualForm(entry, goBack) {
+    const location = entry ? entry.location : snapshotLocation();
+    // Keep in-flight lookups from overwriting a manual choice or saving a stale record.
+    if (entry && ["looking", "queued"].includes(entry.state)) {
+      entry.version++; entry.state = "details"; entry.message = "Ready for manual entry."; remember(entry);
+    }
+    const initial = entry?.book || {};
+    const codes = { ...entry };
+    let editEntry = entry;
+    const body = window.BR.showDialog("Add book details",
+      (location ? '<p class="scan-place">Saving on ' + esc(locationLabel(location)) + '</p>' : '') +
+      '<form class="bookform" id="scanEditForm">' +
+      '<label class="field">Title<input id="bookTitle" required maxlength="600"></label>' +
+      '<label class="field">Author<input id="bookAuthor" maxlength="400"></label>' +
+      '<div class="duo"><label class="field">ISBN <small>(optional)</small><input id="bookISBN" inputmode="text" maxlength="40"></label>' +
+      '<label class="field">Retail barcode <small>(optional)</small><input id="bookUPC" inputmode="numeric" maxlength="40"></label></div>' +
+      (!location ? '<label class="field">Collection status<select id="bookStatus"><option value="owned">Owned</option><option value="wishlist">Wishlist</option>' +
+      '<option value="read">Read</option><option value="reading">Currently reading</option><option value="other">Other</option></select></label>' : '') +
+      '<div class="notice" id="editMessage" role="alert"></div><div class="actionrow"><button class="btn">Save book</button>' +
+      '<button type="button" id="manualBack" class="plain">' + (goBack ? "Back to scanner" : "Cancel") + '</button></div></form>') || node("dialogbody");
+    node("bookTitle").value = initial.title || "";
+    node("bookAuthor").value = initial.author || "";
+    node("bookISBN").value = codes.isbn || initial.isbn || "";
+    node("bookUPC").value = codes.upc || initial.upc || "";
+    node("manualBack").onclick = goBack ? showScanner : () => window.BR.closeDialog();
+    body.querySelector("form").onsubmit = event => {
+      event.preventDefault();
+      audio.unlock();
+      const title = node("bookTitle").value.trim(), author = node("bookAuthor").value.trim();
+      const isbnText = node("bookISBN").value.trim(), retailText = node("bookUPC").value.trim();
+      const isbn = isbnText ? read(isbnText) : null, retail = retailText ? read(retailText) : null;
+      let message = "";
+      if (!title) message = "Enter the title printed on the book.";
+      else if (isbn && isbn.type !== "isbn") message = "The ISBN must be a valid 10- or 13-digit book number.";
+      else if (retail && retail.type !== "retail") message = "Enter a valid retail barcode, or put the book’s ISBN in the ISBN field.";
+      if (message) { node("editMessage").textContent = message; audio.play(title ? "invalid" : "review"); return; }
+      const item = editEntry || (editEntry = makeEntry(location));
+      item.isbn = isbn?.code || ""; item.upc = retail?.code || "";
+      item.supplement = retail?.supplement || (item.upc === codes.upc ? codes.supplement : "") || "";
+      const status = location ? "owned" : node("bookStatus").value;
+      save(item, { ...initial, title, author, isbn: item.isbn, upc: item.upc }, status);
+      if (item.state === "error") { node("editMessage").textContent = item.message; return; }
+      if (goBack || item.state === "conflict") { showScanner(); note(item.message); }
+      else { window.BR.closeDialog(); window.BR.toast(item.message); }
+    };
+    node("bookTitle").focus();
+  }
+
+  function showScanner() {
+    audio.unlock();
+    restorePending();
+    const body = window.BR.showDialog(shelfMode ? "Scan a shelf" : "Scan books",
+      (shelfMode ? '<div id="inventoryControls"></div>' : '<p class="muted">Scan an ISBN with your USB scanner, or type it and press Enter.</p>') +
+      '<form class="formline" id="isbnScanForm"><label><span id="scanLabel">ISBN or retail barcode</span>' +
+      '<input id="isbnScan" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or enter a barcode" required></label>' +
+      '<button class="btn" id="submitScan">Add scan</button></form><div class="actionrow"><button type="button" class="minor" id="manualScan">Enter a book manually</button>' +
+      '<button type="button" class="minor hidden" id="stopPair">Cancel pairing</button>' +
+      '<button type="button" class="plain" id="scanSound" aria-pressed="true">Sound on</button></div>' +
+      '<div id="scanMessage" class="notice" role="status"></div><div id="queueStorageIssue" class="notice" role="alert"></div><div class="actionrow"><span class="detail" id="scanCount" aria-live="polite"></span>' +
+      '<button type="button" class="minor hidden" id="clearFinished">Clear finished</button></div><div id="scanQueue"></div>') || node("dialogbody");
+    node("dialog").classList.toggle("inventory-mode", shelfMode);
+    audio.bind(node("scanSound"), () => node("isbnScan")?.focus());
+    if (shelfMode) mountControls();
+    body.querySelector("#isbnScanForm").onsubmit = event => {
+      event.preventDefault();
+      const field = node("isbnScan"), raw = field.value; field.value = ""; scan(raw); field.focus();
+    };
+    node("manualScan").onclick = () => { const target = pair; pair = null; manualForm(target, true); };
+    node("stopPair").onclick = () => { pair = null; formLabel(); note(""); node("isbnScan").focus(); };
+    node("clearFinished").onclick = () => {
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i].state === "done") queue.splice(i, 1);
+      render(); node("isbnScan").focus();
+    };
+    node("scanQueue").onclick = event => {
+      const button = event.target.closest("button[data-scanaction]");
+      if (!button) return;
+      const item = queue.find(e => e.id === Number(button.dataset.entry));
+      if (!item) return;
+      const action = button.dataset.scanaction;
+      audio.unlock();
+      if (action === "pair") {
+        pair = item; formLabel(); node("isbnScan").focus(); note("Scan the inside ISBN for this copy, or choose Enter a book manually.");
+      } else if (action === "manual") {
+        pair = null; manualForm(item, true);
+      } else if (action === "retry") {
+        beginISBN(item, item.isbn);
+      } else if (action === "save") {
+        save(item, item.book, item.desiredStatus, item.choice);
+      } else if (action === "copy" || action.startsWith("move-")) {
+        const from = item.conflicts?.[Number(action.slice(5))];
+        if (action === "copy" || from) save(item, item.book, item.desiredStatus,
+          action === "copy" ? {mode:"copy"} : {mode:"move",from});
+      } else if (action === "remove") {
+        item.version++; item.state = "removed"; remember(item); queue.splice(queue.indexOf(item), 1);
+        if (item === pair) { pair = null; formLabel(); }
+        render();
+      } else if (action.startsWith("match-")) {
+        const chosen = item.matches?.[Number(action.slice(6))];
+        if (chosen) {
+          if (item === pair) { pair = null; formLabel(); }
+          item.isbn = chosen.isbn || ""; save(item, chosen);
+        }
+      }
+      if (action !== "manual") node("isbnScan")?.focus();
+    };
+    formLabel(); pump(); node("isbnScan").focus();
+  }
+
+  function mountControls() {
+    const host = node("inventoryControls");
+    if (!host) return;
+    const lastPoint = snapshotLocation();
+    host.innerHTML = window.BookInventory.controlsHTML();
+    window.BookInventory.bindControls({
+      onChange() {
+        // A UPC paired later will still be saved at that UPC's original location.
+        pair = null; formLabel(); note(""); mountControls(); node("isbnScan")?.focus();
+      },
+      onFinish() {
+        pair = null; shelfMode = false;
+        window.BR.closeDialog();
+        if (lastPoint && window.BookShelves) window.BookShelves.select(lastPoint);
+        else window.BR.navigate("physical");
+        const remaining = pendingCount();
+        window.BR.toast(remaining ? "Shelf scanning finished. " + remaining +
+          (remaining === 1 ? " scan remains" : " scans remain") + " in the scanner queue." : "Shelf scanning finished.");
+      }
+    });
+  }
+
+  function open() { shelfMode = false; pair = null; showScanner(); }
+  function openShelf() {
+    if (!window.BookInventory.currentLocation()) { window.BookInventory.start(); return; }
+    shelfMode = true; pair = null; showScanner();
+  }
+
+  window.BookScanner = { open, openShelf, pendingCount, manual() {
+    shelfMode = false; pair = null; restorePending(); manualForm(null, false);
+  } };
+})();
+
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const shelfNames = {
+    owned: "Owned", wishlist: "Wishlist", reading: "Currently reading",
+    read: "Read", other: "Other shelves"
+  };
+  const labels = {
+    csv: "Goodreads CSV", backup: "Bookroom backup",
+    wanted: "Unchecked titles", checked: "Checked titles"
+  };
+  const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+  function validLocations(locations) {
+    return Array.isArray(locations) && locations.every(point => Boolean(window.ShelfLocations.normalize(point)));
+  }
+
+  function validRecord(book) {
+    if (!book || typeof book !== "object" || Array.isArray(book)) return false;
+    if (typeof book.title !== "string" || !book.title.trim() ||
+        typeof book.author !== "string" || typeof book.status !== "string" ||
+        !has(shelfNames, book.status)) return false;
+    if (book.isbn && (typeof book.isbn !== "string" || window.ShelfRecords.barcode(book.isbn).type !== "isbn")) return false;
+    if (book.rating != null && (!Number.isInteger(book.rating) || book.rating < 0 || book.rating > 5)) return false;
+    if (book.source && (typeof book.source !== "string" || !/^https?:\/\//i.test(book.source))) return false;
+    if (book.asin && (typeof book.asin !== "string" || !/^[A-Z0-9]{10}$/i.test(book.asin))) return false;
+    for (const [key, value] of Object.entries(book)) {
+      if (["__proto__", "constructor", "prototype"].includes(key)) return false;
+      if (key === "locations") {
+        if (!validLocations(value)) return false;
+      } else if (["shelves", "subjects", "upcs"].includes(key)) {
+        if (!Array.isArray(value) || !value.every(s => typeof s === "string")) return false;
+      } else if (value !== null && !["string", "number", "boolean"].includes(typeof value)) return false;
+    }
+    return true;
+  }
+
+  function readBackup(text) {
+    let backup;
+    try {
+      backup = JSON.parse(text.replace(/^\uFEFF/, ""));
+    } catch {
+      throw new Error("This file does not contain valid JSON. Choose a Bookroom backup.");
+    }
+    if (!backup || backup.app !== "Bookroom" || ![1, 2].includes(backup.version) || !Array.isArray(backup.books)) {
+      throw new Error("Choose a version 1 or 2 Bookroom backup containing a books list.");
+    }
+    const index = backup.books.findIndex(book => !validRecord(book));
+    if (index >= 0) throw new Error("Book " + (index + 1) + " has an invalid record. Check the backup before importing it.");
+    if (has(backup, "locations") && !validLocations(backup.locations)) {
+      throw new Error("The list of physical shelves in the backup is invalid.");
+    }
+    return {books: backup.books, locations: window.ShelfLocations.list(backup), skipped: 0};
+  }
+
+  function exportBackup(app) {
+    const date = new Date();
+    const backup = {app: "Bookroom", version: 2, exportedAt: date.toISOString(),
+      books: app.books(), locations: window.BookInventory.knownLocations()};
+    const file = new Blob([JSON.stringify(backup, null, 2)], {type: "application/json"});
+    const url = URL.createObjectURL(file);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "bookroom-backup-" + date.toISOString().slice(0, 10) + ".json";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    app.toast("Backup download started.");
+  }
+
+  function render() {
+    const app = window.BR, host = app.view();
+    host.innerHTML = `
+      <div class="section-title"><h1>Import &amp; backup</h1></div>
+      <div class="two">
+        <section class="sheet">
+          <h2>Import from Goodreads</h2>
+          <p>On Goodreads, open <strong>My Books → Import and export → Export Library</strong>. Choose the downloaded CSV here to preview your books and shelves.</p>
+          <div class="actionrow">
+            <label class="filebutton btn">Choose Goodreads CSV<input type="file" accept=".csv,text/csv" id="br-goodreads-file"></label>
+            <a class="minor" href="https://www.goodreads.com/review/import" target="_blank" rel="noopener noreferrer">Open Goodreads</a>
+          </div>
+        </section>
+        <section class="sheet">
+          <h2>Back up or restore</h2>
+          <p>Download your books and their physical shelf locations, including the names of empty shelves. Restore the file on this PC or another computer to merge it with the catalog there.</p>
+          <div class="actionrow">
+            <button type="button" class="btn" id="br-export-backup">Download backup</button>
+            <label class="filebutton plain">Choose backup<input type="file" accept=".json,application/json" id="br-backup-file"></label>
+          </div>
+        </section>
+      </div>
+      <section id="br-transfer-preview" aria-live="polite" tabindex="-1" hidden></section>
+      <section class="sheet">
+        <h2>Danielle Steel checklist</h2>
+        <p>The photographed list has 23 unchecked titles and 35 checked titles. You can add the unchecked titles to your wishlist in their large-print editions, or mark the checked titles as owned.</p>
+        <details class="checklist-preview"><summary>Review the titles from your photo</summary><div class="duo">${[["Unchecked", window.ShelfStarter.wanted], ["Checked", window.ShelfStarter.checked]].map(([label, rows]) => '<div><h3>' + label + '</h3><ul>' + rows.map(b => '<li>' + app.esc(b.title) + '</li>').join('') + '</ul></div>').join('')}</div></details>
+        <div class="actionrow">
+          <button type="button" class="plain" id="br-wanted">Add 23 to wishlist</button>
+          <button type="button" class="plain" id="br-checked">Add 35 as owned</button>
+        </div>
+      </section>`;
+
+    const preview = host.querySelector("#br-transfer-preview");
+    const find = selector => host.querySelector(selector);
+    let revision = 0;
+    function active(request) {
+      return request === revision && preview.isConnected && app.current() === "transfer";
+    }
+    function message(text, isError = false) {
+      preview.className = isError ? "sheet error" : "sheet";
+      preview.hidden = false;
+      preview.textContent = text;
+      preview.focus();
+    }
+    function commit(records, locations = []) {
+      try {
+        const result = app.commit(records);
+        const unchanged = Math.max(0, records.length - result.added - result.updated);
+        let newShelves = 0;
+        if (locations.length) {
+          try { newShelves = window.BookInventory.importLocations(locations); }
+          catch {
+            message("Your books and their assigned locations were saved. The separate list of shelf names could not be saved. Restore the backup again to retry.", true);
+            return;
+          }
+        }
+        app.refresh();
+        app.toast(result.added + " added · " + result.updated + " updated · " + unchanged + " unchanged" +
+          (newShelves ? " · " + newShelves + " shelf " + (newShelves === 1 ? "name" : "names") + " restored" : "") + ".");
+      } catch (error) {
+        message(error.message || "The import could not be saved. Please try again.", true);
+      }
+    }
+    function showPreview(parsed, filename, kind) {
+      const counts = Object.fromEntries(Object.keys(shelfNames).map(k => [k, 0]));
+      for (const book of parsed.books) counts[book.status]++;
+      const projected = window.ShelfRecords.merge(app.books(), parsed.books);
+      const locations = parsed.locations || [];
+      const known = locations.length ? window.BookInventory.knownLocations() : [];
+      const newLocations = locations.filter(point => !known.some(other => window.ShelfLocations.same(point, other)));
+      const title = document.createElement("h2");
+      title.textContent = labels[kind] + " preview";
+      const file = document.createElement("p");
+      file.textContent = filename + " · " + parsed.books.length + (parsed.books.length === 1 ? " book" : " books");
+      const shelves = document.createElement("div");
+      shelves.className = "numbers";
+      for (const [key, name] of Object.entries(shelfNames)) {
+        const label = document.createElement("span");
+        label.textContent = name + " " + counts[key];
+        shelves.append(label);
+      }
+      const delta = document.createElement("p");
+      delta.className = "notice";
+      const unchanged = parsed.books.length - projected.added - projected.updated;
+      delta.textContent = projected.added + " to add · " + projected.updated + " to update · " + unchanged + " unchanged" +
+        (newLocations.length ? " · " + newLocations.length + " new physical " + (newLocations.length === 1 ? "shelf" : "shelves") : "") +
+        (parsed.skipped ? " · " + parsed.skipped + " skipped without a title" : "") + ".";
+      const row = document.createElement("div");
+      row.className = "actionrow";
+      const confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.className = "btn";
+      confirm.textContent = kind === "backup" ? "Restore backup" : "Import books";
+      confirm.disabled = projected.added + projected.updated + newLocations.length === 0;
+      confirm.addEventListener("click", () => commit(parsed.books, locations));
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "plain";
+      cancel.textContent = "Cancel";
+      cancel.addEventListener("click", () => {
+        revision++;
+        preview.hidden = true;
+        find(kind === "csv" ? "#br-goodreads-file" : "#br-backup-file").focus();
+      });
+      row.append(confirm, cancel);
+      preview.replaceChildren(title, file, shelves);
+      if (kind === "csv") {
+        const note = document.createElement("p");
+        note.className = "notice";
+        note.textContent = "An owned shelf or a positive owned-copy count marks a book as owned. Want to Read goes to the wishlist. Reading and finished books keep their reading status.";
+        preview.append(note);
+      }
+      preview.append(delta, row);
+      preview.className = "sheet";
+      preview.hidden = false;
+      preview.focus();
+    }
+    function bindFile(id, kind, parse) {
+      find(id).addEventListener("change", async event => {
+        const input = event.currentTarget, file = input.files[0];
+        if (!file) return;
+        input.value = "";
+        const request = ++revision;
+        message("Reading " + file.name + "…");
+        try {
+          const text = await file.text();
+          if (!active(request)) return;
+          showPreview(parse(text), file.name, kind);
+        } catch (error) {
+          if (active(request)) message(error.message || "This file could not be read.", true);
+        }
+      });
+    }
+    bindFile("#br-goodreads-file", "csv", window.ShelfRecords.goodreadsCSV);
+    bindFile("#br-backup-file", "backup", readBackup);
+    find("#br-export-backup").addEventListener("click", () => exportBackup(app));
+    find("#br-wanted").addEventListener("click", () => {
+      app.confirmDialog("Add 23 unchecked books?",
+        "Add the large-print editions from your photo to your wishlist. Existing catalog entries will be matched.",
+        "Add to wishlist", () => commit(window.ShelfStarter.wanted));
+    });
+    find("#br-checked").addEventListener("click", () => {
+      app.confirmDialog("Mark 35 books as owned?",
+        "Only if your checkmarks mean you own these books. All 35 checked titles will be marked as owned. You can scan your copies later to record their editions.",
+        "Mark as owned", () => commit(window.ShelfStarter.checked));
+    });
+  }
+
+  window.BookTransfers = {render};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+
+  let selectedSection = '', selectedShelf = '', unplaced = false, limit = 48;
+  const compare = (a, b) => a.localeCompare(b, undefined, {numeric:true, sensitivity:'base'});
+  const key = name => String(name).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const countLabel = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
+  const shelfCount = n => n + (n === 1 ? ' shelf' : ' shelves');
+  function indexShelves() {
+    const sections = new Map();
+    function register(point) {
+      const sectionKey = key(point.section), shelfKey = key(point.shelf);
+      if (!sections.has(sectionKey)) sections.set(sectionKey, {name:point.section, shelves:new Map()});
+      const section = sections.get(sectionKey);
+      if (!section.shelves.has(shelfKey)) section.shelves.set(shelfKey, {name:point.shelf, books:[]});
+      return section.shelves.get(shelfKey);
+    }
+    for (const point of BookInventory.knownLocations()) register(point);
+    const unplacedBooks = [];
+    for (const book of BR.books()) {
+      const locations = ShelfLocations.list(book);
+      for (const point of locations) register(point).books.push(book);
+      if (!locations.length && book.status === 'owned') unplacedBooks.push(book);
+    }
+    return {sections, unplacedBooks};
+  }
+
+  function sectionList(sections) {
+    const esc = BR.esc;
+    return [...sections].sort((a,b) => compare(a[1].name, b[1].name)).map(([id, section]) => {
+      const selected = !unplaced && selectedSection === id;
+      return '<button type="button" class="section-pick" data-section="'+esc(id)+'" aria-pressed="'+selected+'"><strong>'+esc(section.name)+'</strong><span>'+shelfCount(section.shelves.size)+'</span></button>';
+    }).join('');
+  }
+
+  function render() {
+    const host = BR.view(), esc = BR.esc;
+    const {sections, unplacedBooks} = indexShelves();
+    if (!sections.has(selectedSection)) selectedSection = [...sections.keys()].sort(compare)[0] || '';
+    if (unplaced && !unplacedBooks.length && sections.size) unplaced = false;
+    const section = sections.get(selectedSection);
+    if (section && !section.shelves.has(selectedShelf)) selectedShelf = [...section.shelves.keys()].sort(compare)[0];
+    const shelf = section?.shelves.get(selectedShelf);
+    const pending = BookScanner.pendingCount();
+    let html = '<div class="section-title"><h1>Shelves &amp; sections</h1></div>';
+    if (pending) {
+      html += '<div class="review-scans"><span>'+countLabel(pending,'scan')+' pending</span><button type="button" class="plain" data-action="scan">Review pending scans</button></div>';
+    }
+    if (!sections.size && !unplacedBooks.length) {
+      host.innerHTML = html + '<section class="empty"><div><h2>Which shelf comes first?</h2><p>Give a section and shelf a name, then scan the books on it. You can return here to see exactly where each one belongs.</p><button type="button" class="btn" data-action="inventory">Scan a shelf</button></div><div class="stack" aria-hidden="true"><i></i><i></i><i></i></div></section>';
+      return;
+    }
+    if (!sections.size) unplaced = true;
+    html += '<section class="section-picker"><h2>Sections</h2><div class="section-choices">'+sectionList(sections);
+    if (unplacedBooks.length) html += '<button type="button" class="section-pick unplaced" id="withoutShelf" aria-pressed="'+unplaced+'"><strong>No location yet</strong><span>'+countLabel(unplacedBooks.length,'book')+'</span></button>';
+    html += '</div></section>';
+    let list = [];
+    if (unplaced) {
+      list = unplacedBooks;
+      html += '<div class="shelf-heading"><div><h2>Books without a location</h2><p class="detail">Scan these books on their shelves to record where they are.</p></div></div>';
+    } else if (shelf) {
+      const choices = [...section.shelves].sort((a,b) => compare(a[1].name,b[1].name)).map(([id, item]) => '<button type="button" class="shelf-pick" aria-pressed="'+(id === selectedShelf)+'" data-shelf="'+esc(id)+'">'+esc(item.name)+'</button>').join('');
+      html += '<section class="shelf-picker"><h2>'+esc(section.name)+'</h2><div class="section-choices">'+choices+'</div></section>';
+      list = shelf.books;
+      html += '<div class="shelf-heading"><div><h2>'+esc(shelf.name)+'</h2><p class="detail">'+countLabel(list.length,'book')+' in '+esc(section.name)+'</p></div><button type="button" class="plain" id="scanThisShelf">Scan this shelf</button></div>';
+    }
+    list = [...list].sort((a,b) => compare(a.title,b.title));
+    html += list.length ? BR.cards(list.slice(0,limit)) : '<p class="shelf-empty">Books you scan here will appear on this shelf.</p>';
+    if (list.length > limit) html += '<button type="button" class="plain" id="moreOnShelf">Show more books</button>';
+    host.innerHTML = html;
+    host.querySelectorAll('[data-section]').forEach(button => { button.onclick = () => {
+      selectedSection = button.dataset.section; selectedShelf = ''; unplaced = false; limit = 48; BR.refresh();
+    }; });
+    host.querySelectorAll('[data-shelf]').forEach(button => { button.onclick = () => {
+      selectedShelf = button.dataset.shelf; limit = 48; BR.refresh();
+    }; });
+    const missing = host.querySelector('#withoutShelf');
+    if (missing) missing.onclick = () => {unplaced = true; limit = 48; BR.refresh();};
+    const start = host.querySelector('#scanThisShelf');
+    if (start) start.onclick = () => BookInventory.start({section:section.name, shelf:shelf.name});
+    const more = host.querySelector('#moreOnShelf');
+    if (more) more.onclick = () => {limit += 48; BR.refresh();};
+  }
+
+  function select(point) {
+    selectedSection = key(point.section); selectedShelf = key(point.shelf);
+    unplaced = false; limit = 48;
+    BR.navigate('physical');
+  }
+  window.BookShelves = {render, select};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = selector => document.querySelector(selector);
+  const rec = window.ShelfRecords, catalog = window.ShelfCatalog;
+  const key = 'bookroom.collection.v1';
+  let books = [], page = 'owned', query = '', sort = 'title', limit = 48, serial = 0, toastTimer;
+  const shown = new Map();
+  const names = {owned:'My collection',physical:'Shelves & sections',wishlist:'Wish list',all:'All records',discover:'Discover',transfer:'Import & backup'};
+  const statuses = {owned:'Owned',wishlist:'Wish list',read:'Read',reading:'Currently reading',other:'Other'};
+  const drawings = {physical:'M3 4v16m18-16v16M3 11h18M3 18h18M6 6v5m3-5v5m4-5 2 5m2 3v4M7 14v4m4-5v5',owned:'M3 4h4v16H3z M10 4h4v16h-4z M16 5l3-1 4 15-3 1z',wishlist:'M6 3h12v18l-6-4-6 4z',all:'M4 6h3m3 0h10M4 12h3m3 0h10M4 18h3m3 0h10',discover:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M15 9l-2 4-4 2 2-4z',transfer:'M5 16v4h14v-4M12 3v11m-4-4 4 4 4-4'};
+  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function newId(){return globalThis.crypto?.randomUUID?.() || 'b'+Date.now().toString(36)+(++serial)+Math.random().toString(36).slice(2,7);}
+  function banner(message){$('#persistwarn').innerHTML='<div class="msg error">'+esc(message)+'</div>';$('#localstatus').textContent='Storage needs attention';}
+  let loadProblem = false, lastStored = null;
+  try {
+    const raw=localStorage.getItem(key);lastStored=raw;
+    if(raw){const data=JSON.parse(raw);if(!Array.isArray(data)||!data.every(b=>b&&typeof b==='object'&&typeof b.title==='string'))throw Error('Invalid catalog'); books=data.map(b=>({...b,id:b.id||newId()}));}
+    const temp=key+'.check';localStorage.setItem(temp,'1');localStorage.removeItem(temp);
+  } catch {loadProblem=true;banner('This browser could not open local storage. Your current saved catalog is protected. Use a normal browser window with storage enabled before adding books.');}
+  function toast(message){$('#toast').textContent=String(message||'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('#toast').textContent='';},4400);}
+  function saveBooks(entries){
+    if(loadProblem)return false;
+    const ids=new Set();
+    const next=entries.map(b=>{const id=(b.id&&!ids.has(b.id))?b.id:newId();ids.add(id);return {...b,id};});
+    try {
+      const current=localStorage.getItem(key);
+      if(current!==lastStored){
+        const latest=current?JSON.parse(current):[];
+        if(Array.isArray(latest)){books=latest;lastStored=current;refresh();}
+        banner('Another window changed this catalog. Your shelves have refreshed. Try your change again.');
+        return false;
+      }
+      const serialized=JSON.stringify(next);
+      localStorage.setItem(key,serialized);lastStored=serialized;books=next;$('#persistwarn').textContent='';$('#localstatus').textContent='Saved on this PC';return true;}
+    catch {banner('This browser could not save the change. Export a backup of your saved records from Import & backup and check available storage.');return false;}
+  }
+  function commit(list){const result=rec.merge(books,list);if(!saveBooks(result.books))throw Error('Your changes could not be saved on this PC.');return {...result,books};}
+  function commitLocated(book, point, choice){
+    const result = window.ShelfLocations.place(books, book, point, choice);
+    if (result.needsChoice) return result;
+    if (!saveBooks(result.books)) throw Error('The shelf location could not be saved on this PC. Try saving the scan again.');
+    return {...result,books};
+  }
+  function displayLocation(point){ return point.section + ' · ' + point.shelf; }
+  function art(b){
+    const colors=['#3d6452','#85472f','#655674','#4e6478','#836335','#42575d','#844c55','#4e6851'];
+    const chars=Array.from(String(b.title||''));const n=chars.reduce((s,c)=>(s+c.codePointAt(0))%1597,0);
+    const initials=String(b.author||'B').split(/\s+/).filter(Boolean).map(s=>Array.from(s)[0]).filter((_,i,a)=>i===0||i===a.length-1).join('');
+    const image=/^[1-9]\d{0,10}$/.test(String(b.coverId||''))?'<img loading="lazy" referrerpolicy="no-referrer" alt="" src="https://covers.openlibrary.org/b/id/'+b.coverId+'-S.jpg?default=false">':'';
+    return '<span class="bookart" aria-hidden="true" style="--cover:'+colors[n%colors.length]+'"><i>'+esc(initials)+'</i>'+image+'</span>';
+  }
+  document.addEventListener('error',e=>{if(e.target.matches?.('.bookart img'))e.target.remove();},true);
+  function sameEdition(a,b){
+    if(a.id&&b.id&&a.id===b.id)return true;
+    if(a.isbn&&b.isbn)return a.isbn===b.isbn;
+    if(a.status==="owned"&&!a.isbn&&b.isbn)return false;
+    return rec.sameWork(a,b);
+  }
+  function findSaved(b){ return books.find(x=>x.id&&b.id&&x.id===b.id)||books.find(x=>x.isbn&&x.isbn===b.isbn)||books.find(x=>sameEdition(x,b));}
+  function cards(items){
+    if(!items.length)return '';
+    return '<div class="cards">'+items.map(b=>{
+      const id='c'+(++serial);shown.set(id,b);
+      const exact=findSaved(b), work=exact||books.find(x=>rec.sameWork(x,b));
+      const locations=exact?window.ShelfLocations.list(exact):[];
+      const tag=work?(statuses[work.status]||'Saved')+(exact?'':' · another edition'):(b.format||'');
+      return '<button type="button" class="record" data-action="book" data-record="'+id+'">'+art(b)+'<span class="recbody"><strong>'+esc(b.title)+'</strong><span class="by">'+esc(b.author||'Unknown author')+'</span>'+(tag?'<span class="tag">'+esc(tag)+'</span>':'')+(locations.length?'<span class="rec-location">'+esc(displayLocation(locations[0]))+(locations.length>1?' · +'+(locations.length-1)+' more':'')+'</span>':'')+(b.reason?'<span class="reason">'+esc(b.reason)+'</span>':'')+'</span></button>';
+    }).join('')+'</div>';
+  }
+  function icon(k){return '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+drawings[k]+'"/></svg>';}
+  function nav(){
+    $('#nav').innerHTML=Object.entries(names).map(([id,n])=>'<button class="navbtn" '+(page===id?'aria-current="page"':'')+' data-action="nav" data-page="'+id+'">'+icon(id)+esc(n)+'</button>').join('');
+  }
+  function navigate(p){if(!names[p])return;page=p;query='';sort='title';limit=48;refresh();window.scrollTo(0,0);}
+  function refresh(){shown.clear();nav();$('#topscan').textContent=window.BookInventory.currentLocation()?'Resume scanning':'Scan a shelf';if(page==='discover')return window.BookDiscovery.render();if(page==='transfer')return window.BookTransfers.render();if(page==='physical')return window.BookShelves.render();renderShelf();}
+  function getShelf(){return books.filter(b=>page==='all'||b.status===page);}
+  function results(){
+    const host=$('#results');if(!host)return;
+    const base=getShelf();const q=rec.norm(query),number=query.replace(/[-\s]/g,'').trim();
+    const filtered=base.filter(b=>!q||rec.norm([b.title,b.author,b.isbn,b.upc,...(b.subjects||[]),...window.ShelfLocations.list(b).map(p=>p.section+' '+p.shelf)].join(' ')).includes(q)||(number&&String(b.isbn||'').includes(number)));
+    filtered.sort((a,b)=>sort==='author'?String(a.author||'').localeCompare(b.author||'')||a.title.localeCompare(b.title):sort==='rating'?(Number(b.rating)||0)-(Number(a.rating)||0)||a.title.localeCompare(b.title):a.title.localeCompare(b.title));
+    shown.clear();
+    host.innerHTML=(query?'<p class="detail">'+filtered.length+' matching '+(filtered.length===1?'record':'records')+'</p>':'')+cards(filtered.slice(0,limit))+
+     (filtered.length>limit?'<button class="plain" data-action="more">Show more ('+(filtered.length-limit)+')</button>':'');
+  }
+  function renderShelf(){
+    const subset=getShelf(), n=subset.length;
+    let html='<div class="section-title"><h1>'+names[page]+'</h1><span class="count">'+n+'</span></div>';
+    if(page==='all') html+='<p class="muted">Owned books, wish list, and reading history.</p>';
+    if(!n){
+      const start=page==='owned',wish=page==='wishlist';
+      html+='<div class="empty"><div><h2>'+(start?'Start with the books you own.':wish?'Which book comes next?':'Add your first record.')+'</h2><p>'+(start?'Choose your first shelf and scan the books on it. Each book keeps its section and shelf so you can find it again.':wish?'Browse an author’s books or bring in the unchecked titles from your Danielle Steel list.':'Scan an ISBN, add a title by hand, or import a Goodreads CSV.')+'</p><div class="actionrow"><button class="btn" data-action="'+(wish?'nav':start?'inventory':'scan')+'" '+(wish?'data-page="discover"':'')+'>'+(wish?'Find books':start?'Scan a shelf':'Scan ISBN or UPC')+'</button><button class="plain" data-action="nav" data-page="transfer">'+(wish?'Import checklist':'Import books')+'</button></div></div><div class="stack" aria-hidden="true"><i></i><i></i><i></i></div></div>';
+      if(start)html+='<section class="sheet"><h2>Your Danielle Steel checklist</h2><p class="muted">The 23 unchecked titles from your photo are ready to add to your wish list. You can also review the 35 checked titles before adding them to your collection.</p><button class="minor" data-action="nav" data-page="transfer">Review checklist →</button></section>';
+    }else{
+      html+='<div class="tools"><label>Search books<input id="shelfquery" type="search" placeholder="Title, author, ISBN, or location" value="'+esc(query)+'"></label><label>Sort by<select id="sort">'+[['title','Title'],['author','Author'],['rating','My rating']].map(([k,n])=>'<option value="'+k+'" '+(sort===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="results"></div>';
+    }
+    $('#view').innerHTML=html;results();
+    $('#shelfquery')?.addEventListener('input',e=>{query=e.target.value;limit=48;results();});
+    $('#sort')?.addEventListener('change',e=>{sort=e.target.value;limit=48;results();});
+  }
+  function showDialog(title,html){
+    const dialog=$('#dialog'), body=$('#dialogbody');
+    dialog.classList.remove('inventory-mode');
+    body.innerHTML='<div class="dhead"><h2 id="dlgtitle">'+esc(title)+'</h2><button class="close" aria-label="Close" data-action="close">×</button></div>'+html;
+    dialog.setAttribute('aria-labelledby','dlgtitle');
+    if(!dialog.open)dialog.showModal();dialog.scrollTop=0;return body;
+  }
+  function closeDialog(){if($('#dialog').open)$('#dialog').close();}
+  $('#dialog').addEventListener('close',()=>{
+    if($('#dialog').open)return;
+    $('#topscan').textContent=window.BookInventory.currentLocation()?'Resume scanning':'Scan a shelf';
+    if(page==='physical') refresh();
+  });
+  function confirmDialog(title,message,label,callback){
+    const body=showDialog(title,'<p>'+esc(message)+'</p><div class="actionrow"><button id="approve" class="btn">'+esc(label)+'</button><button class="plain" data-action="close">Cancel</button></div>');
+    body.querySelector('#approve').onclick=()=>{closeDialog();try{callback();}catch(e){toast(e.message);}};
+  }
+  function detail(b){
+    const saved=findSaved(b), data=saved?{...b,...saved}:b;
+    const openUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href:'';}catch{return '';}};
+    const links=catalog.storeLinks(data), shops=Object.entries(links).filter(([,u])=>openUrl(u)).map(([n,u])=>'<a class="plain" target="_blank" rel="noopener noreferrer" href="'+esc(openUrl(u))+'">'+esc(n)+' ↗</a>').join('');
+    const status=saved?.status||'', source=b.source&&openUrl(b.source)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(openUrl(b.source))+'">Publisher or author page ↗</a>':'';
+    const placements=window.ShelfLocations.list(data);
+    const locationPanel=placements.length?'<section class="location-panel"><h3>Where to find it</h3><div class="location-links">'+placements.map((p,i)=>'<button type="button" class="minor" data-jump="'+i+'">'+esc(displayLocation(p))+' ↗</button>').join('')+'</div></section>':(data.status==='owned'?'<section class="location-panel"><h3>Physical location</h3><p class="detail">Scan this book on its shelf to assign a location.</p></section>':'');
+    const d=showDialog('Book details','<div class="bigart">'+art(data)+'</div><h2>'+esc(data.title)+'</h2><p>'+esc(data.author||'Unknown author')+'</p>'+
+      (data.reason?'<p class="detail">'+esc(data.reason)+'</p>':'')+'<div class="pills">'+[data.format,data.year,data.isbn?'ISBN '+data.isbn:'',data.upc?'Retail barcode '+data.upc:''].filter(Boolean).map(x=>'<span class="tag">'+esc(x)+'</span>').join('')+'</div>'+
+      locationPanel+(data.subjects?.length?'<p class="detail">'+esc(data.subjects.slice(0,8).join(' · '))+'</p>':'')+
+      (data.readShelf?'<p class="detail">Goodreads shelf: '+esc(data.readShelf)+'</p>':'')+'<div class="split"></div><h3>Find this book</h3><div class="shops">'+shops+'</div><p class="detail">'+(data.isbn?'The shopping links use this edition’s ISBN or Amazon listing.':'These links search by title and author. Choose your preferred edition at the store.')+'</p>'+
+      (source?'<p class="detail">'+source+'</p>':'')+'<div class="split"></div><form id="detailform" class="bookform"><div class="duo"><label class="field">Collection status<select id="status">'+Object.entries(statuses).map(([k,n])=>'<option value="'+k+'" '+((status||'wishlist')===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="field">My rating<select id="rating">'+['Unrated','1 star','2 stars','3 stars','4 stars','5 stars'].map((s,i)=>'<option value="'+i+'" '+((+data.rating||0)===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label></div><label class="field">Subjects <span class="detail">Separate topics with commas. These help shape recommendations.</span><input id="subjects" maxlength="1600" value="'+esc((data.subjects||[]).join(', '))+'"></label><div class="actionrow"><button class="btn">'+(saved?'Save changes':'Add to shelf')+'</button>'+(saved?'<button type="button" class="minor danger" id="remove">Remove record</button>':'')+'</div></form>');
+    d.querySelectorAll('[data-jump]').forEach(button=>button.onclick=()=>{closeDialog();window.BookShelves.select(placements[Number(button.dataset.jump)]);});
+    d.querySelector('#detailform').onsubmit=e=>{
+      e.preventDefault();
+      const edits={status:$('#status').value,rating:Number($('#rating').value),subjects:$('#subjects').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,80)};
+      try{
+        if(saved){
+          if(!books.some(x=>x.id===saved.id))throw Error('This record was removed while its details were open.');
+          if(!saveBooks(books.map(x=>x.id===saved.id?{...x,...edits}:x)))throw Error('Could not save.');
+        }else{
+          const value={...data,...edits};delete value.reason;commit([value]);
+        }
+        closeDialog();refresh();toast('Saved to '+statuses[edits.status]+'.');
+      }catch(err){toast(err.message);}
+    };
+    const rem=d.querySelector('#remove');if(rem)rem.onclick=()=>confirmDialog('Remove this record?',data.title+' will be removed from this PC’s catalog.','Remove record',()=>{if(saveBooks(books.filter(x=>x.id!==saved.id))){refresh();toast('Record removed.');}});
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-action]');if(!b)return;
+    switch(b.dataset.action){
+      case 'nav':return navigate(b.dataset.page);
+      case 'scan':return window.BookScanner.open();
+      case 'inventory':return window.BookInventory.start();
+      case 'close':return closeDialog();
+      case 'book':{const item=shown.get(b.dataset.record);if(item)detail(item);break;}
+      case 'more':limit+=48;results();break;
+    }
+  });
+  window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){try{const data=JSON.parse(e.newValue);if(Array.isArray(data)){books=data;lastStored=e.newValue;refresh();toast('Catalog refreshed from another window.');}}catch{}}});
+  window.BR={books:()=>books,view:()=>$('#view'),current:()=>page,esc,cards,toast,commit,commitLocated,saveBooks,confirmDialog,showDialog,closeDialog,refresh,details:detail,navigate};
+  refresh();
+})();
+
+</script>
+</body></html>
