@@ -1,0 +1,121 @@
+/* Bookroom decor — ornaments only. Every class is prefixed `decor-`.
+   Colours come from the app palette in styles.css (with fallbacks). */
+
+.decor-use { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ------------------------------------------------ self-drawing filigree */
+.decor-flourish { display: block; width: 100%; height: auto; color: var(--gold, #b8892f); overflow: visible; }
+.decor-flourish.is-drawing path[pathLength] {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: decor-draw 1.9s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+.decor-flourish.is-drawing .decor-flourish-fills { opacity: 0; animation: decor-fade 0.7s 1.5s ease-out forwards; }
+@keyframes decor-draw { to { stroke-dashoffset: 0; } }
+@keyframes decor-fade { to { opacity: 1; } }
+
+/* ------------------------------------------------ dividers & headings */
+.decor-divider { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 14px auto 22px; color: var(--gold, #b8892f); }
+.decor-divider-printers-dash .decor-use { width: min(560px, 100%); height: auto; aspect-ratio: 950 / 55; }
+.decor-divider-scroll .decor-flourish { width: min(460px, 100%); }
+.decor-divider-lion .decor-rule { flex: 1; max-width: 240px; height: 2px; background: linear-gradient(90deg, transparent, currentColor 70%); }
+.decor-divider-lion .decor-rule:last-child { background: linear-gradient(270deg, transparent, currentColor 70%); }
+.decor-divider-lion .decor-divider-lion { flex: none; width: 96px; height: 58px; color: var(--gold-dark, #7d5a1b); }
+.decor-heading { margin: 0 0 8px; }
+.decor-heading-center { text-align: center; }
+.decor-heading h1 { margin: 0; font-size: clamp(40px, 4vw, 56px); line-height: 1.08; }
+.decor-heading-start .decor-divider { justify-content: flex-start; margin-left: 0; }
+.decor-kicker { margin: 0 0 6px; font: italic 21px/1.3 var(--serif, Georgia, serif); letter-spacing: 0.06em; color: var(--gold-dark, #7d5a1b); }
+
+/* ------------------------------------------------ corner frame */
+.decor-frame {
+  --decor-corner: 96px;
+  position: relative;
+  padding: calc(var(--decor-corner) * 0.5) calc(var(--decor-corner) * 0.92);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fffdf6, var(--card, #fffaf0));
+  box-shadow: inset 0 0 0 1px var(--gold, #b8892f), inset 0 0 0 5px var(--card, #fffaf0), inset 0 0 0 6px #b8892f88, 0 3px 12px #4a2a1022;
+  color: var(--ink, #2a1d15);
+}
+.decor-frame-bracket { padding-inline: calc(var(--decor-corner) * 1.1); }
+.decor-frame-corner { position: absolute; width: var(--decor-corner); height: var(--decor-corner); color: var(--gold, #b8892f); pointer-events: none; }
+.decor-frame-tl { top: 9px; left: 9px; }
+.decor-frame-tr { top: 9px; right: 9px; }
+.decor-frame-bl { bottom: 9px; left: 9px; }
+.decor-frame-br { bottom: 9px; right: 9px; }
+.decor-frame-body { position: relative; }
+.decor-frame-leather {
+  background: radial-gradient(ellipse at 50% 0%, #8a2e2f 0%, transparent 70%), linear-gradient(180deg, #5e1519, #3d0c10);
+  box-shadow: inset 0 0 0 1px #e2c47a, inset 0 0 0 5px #4a0f14, inset 0 0 0 6px #b8892f99, 0 4px 14px #0005;
+  color: #f7e9c9;
+}
+.decor-frame-leather .decor-frame-bracket { padding-inline: calc(var(--decor-corner) * 1.1); }
+.decor-frame-corner { color: var(--gold-light, #e2c47a); }
+.decor-frame-leather h1, .decor-frame-leather h2, .decor-frame-leather h3 { color: var(--gold-light, #e2c47a); }
+
+/* ------------------------------------------------ lion medallion */
+.decor-medallion { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
+.decor-medallion-leather {
+  --decor-ground: #69171c;
+  color: #ecd08a;
+  background: radial-gradient(circle, #69171c 0 66%, #4a0f14 100%);
+  box-shadow:
+    inset 0 0 0 calc(var(--decor-medal) * 0.04) #e2c47a,
+    inset 0 0 0 calc(var(--decor-medal) * 0.07) #7d5a1b,
+    inset 0 0 0 calc(var(--decor-medal) * 0.085) #b8892f,
+    0 2px 5px #0005;
+}
+.decor-medallion-gilt {
+  background: radial-gradient(circle at 45% 35%, #fffaf0, #f1e1bb 70%, #e2cd98);
+  box-shadow:
+    inset 0 0 0 calc(var(--decor-medal) * 0.035) #b8892f,
+    inset 0 0 0 calc(var(--decor-medal) * 0.06) #fffaf0,
+    inset 0 0 0 calc(var(--decor-medal) * 0.07) #b8892f99,
+    0 3px 10px #4a2a1030;
+}
+.decor-medallion-rampant .decor-medallion-lion { width: 64%; height: 70%; }
+.decor-medallion-passant .decor-medallion-lion { width: 76%; height: 52%; }
+
+/* Medallion inside a button: <button class="btn decor-medal-btn"><LionMedallion size={46}/>Scan a book</button> */
+.decor-medal-btn { gap: 14px; padding-left: 10px; }
+
+/* ------------------------------------------------ watermark */
+.decor-watermark { position: absolute; z-index: 0; width: var(--decor-wm); height: var(--decor-wm); color: var(--gold-dark, #7d5a1b); pointer-events: none; user-select: none; }
+.decor-watermark-bottom-right { right: 2.5%; bottom: 2%; }
+.decor-watermark-top-right { right: 2.5%; top: 2%; }
+.decor-watermark-center { inset: 0; margin: auto; }
+
+/* ------------------------------------------------ bookplate */
+.decor-bookplate {
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--card, #fffaf0);
+  box-shadow: inset 0 0 0 2px var(--oxblood, #6e1a1f), 0 3px 10px #4a2a1022;
+}
+.decor-bookplate-inner {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 20px 22px 22px;
+  border: 3px double var(--gold, #b8892f);
+  border-radius: 2px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 20%, #fffaf0, #f6ecd4);
+}
+.decor-bookplate-crest { margin-bottom: 4px; }
+.decor-bookplate-motto { margin: 0; font: italic 600 28px/1.1 var(--serif, Georgia, serif); letter-spacing: 0.08em; color: var(--oxblood-dark, #4a0f14); }
+.decor-bookplate-owner { margin: 0; font: 20px/1.3 var(--serif, Georgia, serif); color: var(--muted, #5a4636); }
+.decor-bookplate-body { width: 100%; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line, #d9c59b); }
+.decor-bookplate.is-compact .decor-bookplate-inner { padding: 14px 16px 16px; }
+.decor-bookplate.is-compact .decor-bookplate-motto { font-size: 22px; }
+
+/* ------------------------------------------------ embossed & 3D crest */
+.decor-embossed { display: block; filter: drop-shadow(0 6px 10px #4a2a1040); }
+.decor-crest3d { position: relative; display: inline-block; flex: none; }
+.decor-crest3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; filter: drop-shadow(0 6px 10px #4a2a1040); }
+.decor-crest3d.is-3d .decor-crest3d-fallback { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .decor-flourish.is-drawing path[pathLength] { animation: none; stroke-dashoffset: 0; }
+  .decor-flourish.is-drawing .decor-flourish-fills { animation: none; opacity: 1; }
+}

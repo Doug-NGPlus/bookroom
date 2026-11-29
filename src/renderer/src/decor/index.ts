@@ -1,0 +1,13 @@
+import './decor.css'
+
+export { Bookplate } from './Bookplate'
+export { CornerFrame, type CornerStyle } from './CornerFrame'
+export { EmbossedLion } from './EmbossedLion'
+export { makeFiligree, type FiligreeOptions, type FiligreeShape } from './filigree'
+export { FiligreeFlourish } from './FiligreeFlourish'
+export { GildedCrest3D } from './GildedCrest3D'
+export { LionMedallion } from './LionMedallion'
+export { LionWatermark } from './LionWatermark'
+export { useMotionAllowed, usePrefersReducedMotion, type DecorMotion } from './motion'
+export { OrnateDivider, OrnateHeading, type DividerStyle } from './OrnateDivider'
+export { DecorUse, DECOR_ART, ensureSymbol, type DecorArt } from './sprite'
