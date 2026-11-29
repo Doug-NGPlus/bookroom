@@ -20,7 +20,9 @@
     "dist": "npm run build && electron-builder --win",
     "dist:dir": "npm run build && electron-builder --win --dir"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",

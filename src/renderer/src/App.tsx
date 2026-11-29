@@ -10,6 +10,7 @@ import { ScanPage } from './pages/Scan'
 import { SettingsPage } from './pages/Settings'
 import { ShelvesPage } from './pages/Shelves'
 import { TransferPage } from './pages/Transfer'
+import { api } from './lib/api'
 import { installGlobalScanner } from './scanner/globalScanner'
 import { ScanQueueProvider, useScanQueue } from './scanner/scanQueue'
 import { AppProvider, useApp, type Page } from './store'
@@ -212,6 +213,12 @@ function GlobalScanner() {
 
 function Shell() {
   const app = useApp()
+  // Finishing a scan session refreshes suggestions (they are based on the whole library).
+  useEffect(() => {
+    const onFinish = () => void api.recs.refresh()
+    window.addEventListener('bookroom:scan-session-finished', onFinish)
+    return () => window.removeEventListener('bookroom:scan-session-finished', onFinish)
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {

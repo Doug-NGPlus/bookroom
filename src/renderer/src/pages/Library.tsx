@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { listLocations, norm } from '@shared/records'
+import { listLocations, norm, readStatusOf } from '@shared/records'
 import { STATUS_LABELS, STATUSES, type SavedBook, type Status } from '@shared/types'
 import { BookGrid } from '../components/BookCard'
 import { EmptyState } from '../components/EmptyState'
@@ -23,6 +23,7 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
   const [sort, setSort] = useState<Sort>(page === 'owned' ? 'title' : 'added')
   const [status, setStatus] = useState<Status | 'any'>('any')
   const [placed, setPlaced] = useState<'any' | 'placed' | 'unplaced'>('any')
+  const [reading, setReading] = useState<'any' | 'unread' | 'reading' | 'read' | 'favorite'>('any')
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const search = useRef<HTMLInputElement>(null)
@@ -56,6 +57,8 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
       const locs = listLocations(b)
       if (placed === 'placed' && !locs.length) return false
       if (placed === 'unplaced' && locs.length) return false
+      if (reading === 'favorite' && !b.favorite) return false
+      if (reading !== 'any' && reading !== 'favorite' && readStatusOf(b) !== reading) return false
       if (!q) return true
       const hay = norm([b.title, b.author, b.isbn, b.upc, b.publisher, b.notes, ...(b.subjects || []), ...locs.map((p) => `${p.section} ${p.shelf}`)].join(' '))
       return hay.includes(q) || (/^\d{4,}$/.test(digits) && String(b.isbn || '').includes(digits))
@@ -69,7 +72,7 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
       year: (a, b) => (Number(String(b.year).slice(0, 4)) || 0) - (Number(String(a.year).slice(0, 4)) || 0) || byTitle(a, b)
     }
     return filtered.sort(sorters[sort])
-  }, [base, query, status, placed, sort])
+  }, [base, query, status, placed, reading, sort])
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
@@ -152,6 +155,16 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
               </label>
             )}
             <label className="field inline">
+              Reading
+              <select value={reading} onChange={(e) => setReading(e.target.value as typeof reading)}>
+                <option value="any">Any</option>
+                <option value="unread">Not read yet</option>
+                <option value="reading">Reading now</option>
+                <option value="read">Read</option>
+                <option value="favorite">Favourites ♥</option>
+              </select>
+            </label>
+            <label className="field inline">
               Sort
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 <option value="title">Title</option>
@@ -178,7 +191,7 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
               ))}
             </div>
           </div>
-          {(query || status !== 'any' || placed !== 'any') && (
+          {(query || status !== 'any' || placed !== 'any' || reading !== 'any') && (
             <p className="muted small">
               {results.length} matching {results.length === 1 ? 'book' : 'books'}
             </p>

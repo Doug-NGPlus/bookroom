@@ -31,7 +31,7 @@ import type {
 } from '@shared/types'
 import { isStatus } from '@shared/records'
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -57,7 +57,18 @@ const MIGRATIONS: Record<number, string> = {
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE lookup_cache (key TEXT PRIMARY KEY, data TEXT NOT NULL, fetched_at INTEGER NOT NULL);
     CREATE TABLE covers (url TEXT PRIMARY KEY, mime TEXT, bytes BLOB, fetched_at INTEGER NOT NULL);
+  `,
+  2: `
+    CREATE TABLE hidden_recs (key TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', hidden_at TEXT NOT NULL);
+    CREATE TABLE secrets (name TEXT PRIMARY KEY, value BLOB NOT NULL);
   `
+}
+
+export interface HiddenRec {
+  key: string
+  title: string
+  author: string
+  hiddenAt: string
 }
 
 interface BookRow {
@@ -469,6 +480,39 @@ export class LibraryDb {
         'INSERT INTO lookup_cache (key, data, fetched_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data, fetched_at = excluded.fetched_at'
       )
       .run(key, JSON.stringify(data), fetchedAt)
+  }
+
+  /* ------------------------------------------------ recommendation state */
+
+  hideRec(key: string, title: string, author: string): void {
+    this.db
+      .prepare('INSERT INTO hidden_recs (key, title, author, hidden_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO NOTHING')
+      .run(key, title, author, this.now().toISOString())
+  }
+
+  unhideRec(key: string): void {
+    this.db.prepare('DELETE FROM hidden_recs WHERE key = ?').run(key)
+  }
+
+  hiddenRecs(): HiddenRec[] {
+    const rows = this.db.prepare('SELECT key, title, author, hidden_at FROM hidden_recs ORDER BY hidden_at DESC').all() as unknown as {
+      key: string
+      title: string
+      author: string
+      hidden_at: string
+    }[]
+    return rows.map((r) => ({ key: r.key, title: r.title, author: r.author, hiddenAt: r.hidden_at }))
+  }
+
+  /** Secrets are stored already encrypted by the caller (Electron safeStorage). */
+  getSecret(name: string): Uint8Array | null {
+    const row = this.db.prepare('SELECT value FROM secrets WHERE name = ?').get(name) as { value: Uint8Array } | undefined
+    return row ? row.value : null
+  }
+
+  setSecret(name: string, value: Uint8Array | null): void {
+    if (!value) this.db.prepare('DELETE FROM secrets WHERE name = ?').run(name)
+    else this.db.prepare('INSERT INTO secrets (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value').run(name, value)
   }
 
   getCover(url: string): CoverEntry | null {

@@ -31,7 +31,8 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`)
 }
 
-const env = { ...process.env, BOOKROOM_USER_DATA: join(work, 'data'), BOOKROOM_LOOKUP_FIXTURES: fixtures }
+// Offline + fixtures: deterministic lookups; recommendation sources fall back to the bundled lists.
+const env = { ...process.env, BOOKROOM_USER_DATA: join(work, 'data'), BOOKROOM_LOOKUP_FIXTURES: fixtures, BOOKROOM_OFFLINE: '1' }
 delete env.ELECTRON_RUN_AS_NODE
 delete env.ELECTRON_RENDERER_URL
 
@@ -172,10 +173,17 @@ try {
   await page.locator('.record', { hasText: 'The Apartment' }).click()
   await page.getByRole('heading', { name: 'Book details' }).waitFor()
   await page.getByRole('radio', { name: '5 stars' }).click()
+  await page.getByRole('radio', { name: 'Read', exact: true }).click()
+  await page.getByRole('button', { name: 'Mark as favourite' }).click()
   await shot('04-book-detail')
   await page.getByRole('button', { name: 'Save changes' }).click()
   const rating = await page.evaluate(async () => (await window.bookroom.library.snapshot()).books.find((b) => b.title === 'The Apartment')?.rating)
   check('rating saves from the detail dialog', rating === 5, String(rating))
+  const signals = await page.evaluate(async () => {
+    const b = (await window.bookroom.library.snapshot()).books.find((x) => x.title === 'The Apartment')
+    return { readStatus: b?.readStatus, favorite: b?.favorite, dateRead: b?.dateRead }
+  })
+  check('reading status, favourite and date read save', signals.readStatus === 'read' && signals.favorite === true && /^\d{4}-\d{2}-\d{2}$/.test(signals.dateRead ?? ''), JSON.stringify(signals))
 
   // Migration from the old app via pasted localStorage data.
   await nav('Import & backup')
@@ -211,13 +219,56 @@ try {
   await page.getByRole('button', { name: /Bedroom/ }).first().click()
   await shot('06-shelves')
   await nav('Discover')
-  await page.getByRole('heading', { name: /Suggested for your shelves|Books to explore/ }).waitFor()
+  await page.getByRole('button', { name: /Find suggestions online|Refresh suggestions/ }).click()
+  await page.locator('.reccard').first().waitFor({ timeout: 20000 })
+  const reasons = await page.locator('.reccard-reason').allInnerTexts()
+  check('suggestions show library-based reasons', reasons.length > 0 && reasons.every((r) => /library|series|New York Times/.test(r)), reasons.slice(0, 3).join(' | '))
+  check('no suggestion is framed as “scanned”', reasons.every((r) => !/scan/i.test(r)))
+  const ownedTitles = await page.evaluate(async () => (await window.bookroom.library.snapshot()).books.map((b) => b.title.toLowerCase()))
+  const recTitles = (await page.locator('.reccard-text strong').allInnerTexts()).map((t) => t.toLowerCase())
+  check('suggestions exclude books already in the library', recTitles.every((t) => !ownedTitles.includes(t)))
   await shot('07-discover')
+  const firstTitle = await page.locator('.reccard-text strong').first().innerText()
+  await page.locator('.reccard').first().getByRole('button', { name: /Not interested/ }).click()
+  await page.getByText(/Hidden suggestions \(1\)/).waitFor()
+  check('“Not for me” hides a suggestion', !(await page.locator('.reccard-text strong').allInnerTexts()).includes(firstTitle))
+  const wishTitle = await page.locator('.reccard-text strong').first().innerText()
+  await page.locator('.reccard').first().getByRole('button', { name: 'Wish list' }).click()
+  await page.getByText(`Added “${wishTitle}” to your wish list.`).waitFor()
+  check('one tap adds a suggestion to the wish list', true)
+  const smallRec = await page.evaluate(() =>
+    [...document.querySelectorAll('.reccard button')].filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect()).filter((r) => r.height < 48).length
+  )
+  check('suggestion buttons are touch-sized', smallRec === 0, String(smallRec))
+
+  await page.getByRole('tab', { name: 'Author checklists' }).click()
+  await page.locator('.checklist-authors').getByRole('button', { name: /Danielle Steel/ }).click()
+  await page.getByText('Includes all 58 titles from the photographed checklist.').waitFor()
+  await page.locator('.checklist li').first().waitFor()
+  const missingBefore = await page.locator('.checklist li.check-missing').count()
+  check('author checklist lists books still to get', missingBefore > 20, String(missingBefore))
+  await page.locator('.checklist li.check-missing').first().getByRole('button', { name: 'Wish list' }).click()
+  await page.waitForTimeout(500)
+  check('checklist one-tap wish list updates the list', (await page.locator('.checklist li.check-missing').count()) === missingBefore - 1)
+  await shot('07b-checklist')
   await nav('Settings')
   await page.getByLabel('Scanner test field').click()
   await scan('9780593168189')
   await page.getByText('Recognised as a scan.').waitFor()
   check('scanner test panel recognises a burst', true)
+  await page.locator('.sources li').first().waitFor()
+  check('recommendation sources can be toggled', (await page.locator('.sources [role=switch]').count()) >= 5)
+  await page.getByPlaceholder('Paste your key').first().fill('test-nyt-key')
+  await page.getByRole('button', { name: 'Save key' }).first().click()
+  await page.getByText('Key saved securely on this PC.').waitFor()
+  await page.waitForTimeout(300)
+  const dbBytes = ['bookroom.db', 'bookroom.db-wal']
+    .map((f) => join(work, 'data', f))
+    .map((f) => { try { return readFileSync(f) } catch { return Buffer.alloc(0) } })
+  const plain = dbBytes.some((buf) => buf.includes('test-nyt-key'))
+  const hasSecretRow = dbBytes.some((buf) => buf.includes('secrets'))
+  check('API keys are stored encrypted, not in plain text', !plain && hasSecretRow)
+  await page.getByRole('button', { name: 'Remove key' }).first().click()
   await shot('08-settings')
   await nav('Wish list')
   await shot('09-wishlist')

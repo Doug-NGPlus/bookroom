@@ -1,13 +1,24 @@
-import { useMemo, useRef, useState } from 'react'
-import { authorKeys, editorialPicks, findIn, indexBooks, interleave, localRecommendations, nameKey, starterBooks, uniqueBooks, type Suggestion } from '@shared/recommend'
+/**
+ * Discover: suggestions based on the whole library (however each book was
+ * added), author checklists, and an author search.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { authorKeys, editorialPicks, findIn, indexBooks, localRecommendations, nameKey, starterBooks, uniqueBooks } from '@shared/recommend'
+import { authorKey } from '@shared/records'
+import { authorChecklist, type Candidate, type ChecklistEntry, type RecCategory, type Recommendation } from '@shared/recs'
+import { STARTER_CHECKED, STARTER_WANTED } from '@shared/starter'
 import type { Book, LookupBook } from '@shared/types'
+import { BookArt } from '../components/BookArt'
 import { BookGrid } from '../components/BookCard'
 import { Icon } from '../components/Icon'
 import { api, errorMessage } from '../lib/api'
+import { timeAgo, useRecs } from '../lib/useRecs'
 import { useApp } from '../store'
 
+type Tab = 'for-you' | 'checklists' | 'author'
+
 export function DiscoverPage() {
-  const [tab, setTab] = useState<'for-you' | 'author'>('for-you')
+  const [tab, setTab] = useState<Tab>('for-you')
   return (
     <>
       <div className="section-title">
@@ -16,8 +27,9 @@ export function DiscoverPage() {
       <div className="tabs" role="tablist" aria-label="Discovery views">
         {(
           [
-            ['for-you', 'For you'],
-            ['author', 'By author']
+            ['for-you', 'Based on your library'],
+            ['checklists', 'Author checklists'],
+            ['author', 'Search by author']
           ] as const
         ).map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'tab sel' : 'tab'} onClick={() => setTab(key)}>
@@ -25,72 +37,339 @@ export function DiscoverPage() {
           </button>
         ))}
       </div>
-      {tab === 'for-you' ? <ForYou /> : <ByAuthor />}
+      {tab === 'for-you' ? <ForYou /> : tab === 'checklists' ? <Checklists /> : <ByAuthor />}
     </>
   )
 }
 
-function ForYou() {
-  const { books } = useApp()
-  const [online, setOnline] = useState<Suggestion[]>([])
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [more, setMore] = useState(false)
+/* ---------------------------------------------------------- shared bits */
 
-  const owned = useMemo(() => indexBooks(books), [books])
-  const local = useMemo(() => localRecommendations(books), [books])
-  const picks = useMemo(() => {
-    const merged = uniqueBooks(interleave(online.filter((b) => !findIn(owned, b)), local))
-    return merged.length ? { editorial: false, list: merged } : { editorial: true, list: editorialPicks(books) }
-  }, [online, local, owned, books])
-  const positive = books.some((b) => b.author && b.status !== 'wishlist' && (!Number(b.rating) || Number(b.rating) >= 3))
-
-  const findOnline = async () => {
-    setBusy(true)
-    setNotice('Looking for books by familiar and related authors…')
-    try {
-      const result = await api.lookup.recommend(books)
-      setOnline(result)
-      setNotice(result.length ? `Added ${result.length} suggestions from Open Library.` : 'Open Library found nothing new for these books.')
-    } catch (error) {
-      setNotice(`${errorMessage(error)} Your offline suggestions are still here.`)
-    } finally {
-      setBusy(false)
+function useQuickAdd() {
+  const app = useApp()
+  return async (book: Partial<Book>, status: 'wishlist' | 'owned') => {
+    const value: Partial<Book> = {
+      title: book.title,
+      author: book.author,
+      isbn: book.isbn,
+      workKey: book.workKey,
+      coverId: book.coverId,
+      coverUrl: book.coverUrl,
+      year: book.year,
+      subjects: book.subjects,
+      source: book.source,
+      status
     }
+    const result = await app.mutate(() => api.library.commit([value]))
+    if (result)
+      app.toast(status === 'owned' ? `Added “${book.title}” to your collection.` : `Added “${book.title}” to your wish list.`, {
+        action: { label: 'Undo', run: () => void app.mutate(() => api.library.undo(result.undo)) }
+      })
   }
+}
 
-  const shown = more ? picks.list : picks.list.slice(0, 12)
+/** Recommendations carry book fields; widen them for book components. */
+const asBook = (r: Candidate): Partial<Book> => ({ ...r }) as unknown as Partial<Book>
+
+function RecCard({ rec, onHide }: { rec: Recommendation; onHide(rec: Recommendation): void }) {
+  const app = useApp()
+  const add = useQuickAdd()
   return (
-    <>
-      <div className="sectionline">
-        <div>
-          <h2>{picks.editorial ? 'Books to explore' : 'Suggested for your shelves'}</h2>
-          <p className="notice">
-            {picks.editorial
-              ? books.length
-                ? 'A starting selection. Search online to look beyond it, using the authors and subjects in your library.'
-                : 'A starting selection of fiction. Add books or import Goodreads to get suggestions based on your own library.'
-              : 'Based on the authors and subjects in your library, with extra weight for books you rate highly.'}
-          </p>
-        </div>
-        <button className="plain" disabled={!positive || busy} onClick={() => void findOnline()}>
-          <Icon name="discover" size={16} /> {busy ? 'Searching Open Library…' : 'Find more online'}
+    <article className="reccard">
+      <button type="button" className="reccard-main" onClick={() => app.openBook({ ...rec, status: undefined } as Partial<Book>)}>
+        <BookArt book={asBook(rec)} size="lg" />
+        <span className="reccard-text">
+          <strong>{rec.title}</strong>
+          <span className="by">{rec.author}</span>
+          {rec.series?.position !== undefined && (
+            <span className="tag">
+              {rec.series.name} · book {rec.series.position}
+            </span>
+          )}
+          <span className="reccard-reason">{rec.reason}</span>
+        </span>
+      </button>
+      <div className="reccard-actions">
+        <button type="button" className="btn touch" onClick={() => void add(asBook(rec), 'wishlist')}>
+          <Icon name="wishlist" size={18} /> Wish list
+        </button>
+        <button type="button" className="plain touch" onClick={() => void add(asBook(rec), 'owned')}>
+          <Icon name="check" size={18} /> I own it
+        </button>
+        <button type="button" className="plain touch subtle" onClick={() => onHide(rec)} aria-label={`Not interested in ${rec.title}`}>
+          <Icon name="eyeOff" size={18} /> Not for me
         </button>
       </div>
-      {notice && (
-        <p className="msg" role="status">
-          {notice}
-        </p>
-      )}
-      {shown.length ? <BookGrid books={shown} /> : <p className="notice">Every title in the starter list is already in your catalog.</p>}
-      {picks.list.length > 12 && (
-        <button className="minor" onClick={() => setMore((m) => !m)}>
-          {more ? 'Show fewer' : `Show all ${picks.list.length} suggestions`}
+    </article>
+  )
+}
+
+const SECTIONS: { id: RecCategory; title: string; blurb: string }[] = [
+  { id: 'series', title: 'Next in your series', blurb: 'Series you’ve started, and the books you don’t have yet.' },
+  { id: 'author', title: 'More by authors in your library', blurb: 'Books by the authors you collect and rate highly that aren’t on your shelves.' },
+  { id: 'library', title: 'Based on your library', blurb: 'Books that share subjects with books already in your library.' },
+  { id: 'trending', title: 'Popular right now', blurb: 'From this week’s bestseller lists.' }
+]
+
+/* --------------------------------------------------------- For you */
+
+function ForYou() {
+  const app = useApp()
+  const { state, reload } = useRecs(app.books)
+  const [more, setMore] = useState<Record<string, boolean>>({})
+  const [hiddenOpen, setHiddenOpen] = useState(false)
+
+  const local = useMemo(() => {
+    const recs = localRecommendations(app.books)
+    return recs.length ? recs : editorialPicks(app.books)
+  }, [app.books])
+
+  const hide = async (rec: Recommendation) => {
+    await api.recs.hide({ key: rec.key, title: rec.title, author: rec.author })
+    await reload()
+    app.toast(`Hidden “${rec.title}”. Suggestions will lean away from books like it.`, {
+      action: { label: 'Undo', run: () => void api.recs.unhide(rec.key).then(reload) }
+    })
+  }
+
+  const refresh = async () => {
+    await api.recs.refresh()
+    await reload()
+  }
+
+  const groups = useMemo(() => {
+    const map = new Map<RecCategory, Recommendation[]>()
+    for (const r of state?.items ?? []) {
+      if (!map.has(r.category)) map.set(r.category, [])
+      map.get(r.category)!.push(r)
+    }
+    return map
+  }, [state])
+
+  const hasPool = Boolean(state?.updatedAt)
+  return (
+    <>
+      <div className="recs-status">
+        <div>
+          <strong>
+            Based on your library of {app.books.length} {app.books.length === 1 ? 'book' : 'books'}
+          </strong>
+          <span className="muted">
+            {state?.refreshing
+              ? 'Looking for books that fit your library…'
+              : hasPool
+                ? `Updated ${timeAgo(state!.updatedAt)}. Refreshes by itself each day and after you finish scanning.`
+                : 'Bookroom can look online for books that fit your library.'}
+          </span>
+          {state?.message && !state.refreshing && <span className="msg">{state.message}</span>}
+        </div>
+        <button type="button" className="btn big" disabled={state?.refreshing || !app.books.length} onClick={() => void refresh()}>
+          {state?.refreshing ? <span className="spinner" aria-hidden="true" /> : <Icon name="refresh" size={20} />}
+          {state?.refreshing ? 'Refreshing…' : hasPool ? 'Refresh suggestions' : 'Find suggestions online'}
         </button>
+      </div>
+
+      {!app.books.length && <p className="notice">Add or scan some books first — suggestions are based on what’s in your library.</p>}
+
+      {SECTIONS.map((section) => {
+        const list = groups.get(section.id) ?? []
+        if (!list.length) return null
+        const shown = more[section.id] ? list.slice(0, 60) : list.slice(0, 6)
+        return (
+          <section key={section.id} className="rec-section">
+            <div className="sectionline">
+              <div>
+                <h2>{section.title}</h2>
+                <p className="notice">{section.blurb}</p>
+              </div>
+              {list.length > 6 && (
+                <button type="button" className="plain touch" onClick={() => setMore((m) => ({ ...m, [section.id]: !m[section.id] }))}>
+                  {more[section.id] ? 'Show fewer' : `Show all ${Math.min(60, list.length)}`}
+                </button>
+              )}
+            </div>
+            <div className="reccards">
+              {shown.map((r) => (
+                <RecCard key={r.key} rec={r} onHide={(x) => void hide(x)} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+
+      {!state?.items.length && app.books.length > 0 && (
+        <section className="rec-section">
+          <h2>{local.length && localRecommendations(app.books).length ? 'Based on your library' : 'Books to explore'}</h2>
+          <p className="notice">From Bookroom’s own reading list{hasPool ? '' : ' — refresh to search online too'}.</p>
+          <BookGrid books={local.slice(0, 12)} />
+        </section>
+      )}
+
+      {state && state.hidden.length > 0 && (
+        <details className="hidden-recs" open={hiddenOpen} onToggle={(e) => setHiddenOpen((e.target as HTMLDetailsElement).open)}>
+          <summary>
+            Hidden suggestions ({state.hidden.length})
+          </summary>
+          <ul>
+            {state.hidden.map((h) => (
+              <li key={h.key}>
+                <span>
+                  {h.title} <span className="muted">· {h.author}</span>
+                </span>
+                <button type="button" className="plain touch" onClick={() => void api.recs.unhide(h.key).then(reload)}>
+                  Show again
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   )
 }
+
+/* ------------------------------------------------------- checklists */
+
+const DS = 'Danielle Steel'
+
+function Checklists() {
+  const app = useApp()
+  const add = useQuickAdd()
+  const [pinned, setPinned] = useState<string[]>([])
+  const [selected, setSelected] = useState<string>('')
+  const [newAuthor, setNewAuthor] = useState('')
+  const [filter, setFilter] = useState<'missing' | 'all' | 'owned'>('missing')
+  const [bib, setBib] = useState<Candidate[] | null>(null)
+  const [note, setNote] = useState('')
+  const loadSeq = useRef(0)
+
+  useEffect(() => void api.settings.get<string[]>('checklistAuthors').then((p) => setPinned(p ?? [])), [])
+
+  // Authors with several books in the library, plus pinned ones and the photographed checklist.
+  const authors = useMemo(() => {
+    const counts = new Map<string, { name: string; count: number }>()
+    for (const b of app.books) {
+      for (const name of String(b.author || '').split(/\s*;\s*/).filter(Boolean)) {
+        const k = authorKey(name)
+        const e = counts.get(k) ?? { name, count: 0 }
+        e.count++
+        counts.set(k, e)
+      }
+    }
+    const list = [...counts.values()].filter((a) => a.count >= 2 || pinned.some((p) => authorKey(p) === authorKey(a.name)))
+    for (const p of [DS, ...pinned]) if (!list.some((a) => authorKey(a.name) === authorKey(p))) list.push({ name: p, count: counts.get(authorKey(p))?.count ?? 0 })
+    return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  }, [app.books, pinned])
+
+  const current = selected || authors[0]?.name || DS
+
+  useEffect(() => {
+    const seq = ++loadSeq.current
+    setBib(null)
+    setNote('Loading this author’s books…')
+    void api.recs.bibliography(current).then((r) => {
+      if (seq !== loadSeq.current) return
+      setBib(r.items)
+      setNote(r.offline ? 'You’re offline — showing the books Bookroom already knows about.' : r.error ? r.error : '')
+    })
+  }, [current])
+
+  const entries = useMemo<ChecklistEntry[]>(() => {
+    const extra = authorKey(current) === authorKey(DS) ? [...STARTER_WANTED, ...STARTER_CHECKED].map((b) => ({ title: b.title, author: DS, isbn: b.isbn })) : []
+    return authorChecklist([...extra, ...(bib ?? [])], app.books, current)
+  }, [bib, app.books, current])
+
+  const counts = { owned: entries.filter((e) => e.state === 'owned').length, wishlist: entries.filter((e) => e.state === 'wishlist').length, missing: entries.filter((e) => e.state === 'missing').length }
+  const visible = entries.filter((e) => (filter === 'all' ? true : filter === 'owned' ? e.state === 'owned' : e.state !== 'owned'))
+
+  const pin = async (name: string) => {
+    const clean = name.trim()
+    if (!clean) return
+    const next = [...new Set([...pinned, clean])]
+    setPinned(next)
+    await api.settings.set('checklistAuthors', next)
+    setSelected(clean)
+    setNewAuthor('')
+  }
+
+  return (
+    <div className="checklists">
+      <aside className="checklist-authors" aria-label="Authors">
+        {authors.map((a) => (
+          <button key={a.name} type="button" className={authorKey(a.name) === authorKey(current) ? 'section-pick active' : 'section-pick'} aria-pressed={authorKey(a.name) === authorKey(current)} onClick={() => setSelected(a.name)}>
+            <strong>{a.name}</strong>
+            <span>{a.count === 1 ? '1 book in your library' : `${a.count} books in your library`}</span>
+          </button>
+        ))}
+        <form
+          className="add-author"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void pin(newAuthor)
+          }}
+        >
+          <input value={newAuthor} onChange={(e) => setNewAuthor(e.target.value)} placeholder="Add an author…" aria-label="Author name" maxLength={120} />
+          <button className="plain touch" disabled={!newAuthor.trim()}>
+            Add
+          </button>
+        </form>
+      </aside>
+      <section className="checklist-body">
+        <div className="shelf-heading">
+          <div>
+            <h2>{current}</h2>
+            <p className="muted">
+              <b>{counts.owned}</b> owned · <b>{counts.wishlist}</b> on your wish list · <b>{counts.missing}</b> not in your library
+            </p>
+          </div>
+          <div className="segmented" role="radiogroup" aria-label="Show">
+            {(
+              [
+                ['missing', 'Still to get'],
+                ['owned', 'Owned'],
+                ['all', 'All']
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={filter === k} onClick={() => setFilter(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {note && <p className="notice">{note}</p>}
+        {authorKey(current) === authorKey(DS) && <p className="muted small">Includes all 58 titles from the photographed checklist.</p>}
+        <ul className="checklist">
+          {visible.map((e) => (
+            <li key={`${e.title}-${e.year}`} className={`check-${e.state}`}>
+              <span className="check-mark" aria-hidden="true">
+                {e.state === 'owned' ? '✓' : e.state === 'wishlist' ? '♡' : ''}
+              </span>
+              <button type="button" className="check-title" onClick={() => app.openBook(e.bookId ? app.books.find((b) => b.id === e.bookId)! : { ...e, status: undefined } as Partial<Book>)}>
+                <strong>{e.title}</strong>
+                <span className="muted">
+                  {e.year ? `${String(e.year).slice(0, 4)} · ` : ''}
+                  {e.state === 'owned' ? 'Owned' : e.state === 'wishlist' ? 'On your wish list' : 'Not in your library'}
+                </span>
+              </button>
+              {e.state === 'missing' && (
+                <span className="check-actions">
+                  <button type="button" className="plain touch" onClick={() => void add({ ...e, author: e.author || current }, 'wishlist')}>
+                    Wish list
+                  </button>
+                  <button type="button" className="plain touch" onClick={() => void add({ ...e, author: e.author || current }, 'owned')}>
+                    I own it
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!visible.length && bib && <p className="notice">{filter === 'missing' ? 'You have every book Bookroom knows about. 🎉' : 'Nothing to show.'}</p>}
+      </section>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------- by author */
 
 function ByAuthor() {
   const { books } = useApp()
@@ -107,14 +386,10 @@ function ByAuthor() {
   const owned = useMemo(() => indexBooks(books), [books])
   const tagged = useMemo(() => {
     const exact = (b: Partial<Book>) => Boolean(needle) && authorKeys(b.author).includes(needle)
-    const combined = uniqueBooks([
-      ...books.filter(exact),
-      ...starterBooks().filter(exact).map((b) => ({ ...b, status: undefined })),
-      ...remote.filter(exact)
-    ])
+    const combined = uniqueBooks([...books.filter(exact), ...starterBooks().filter(exact).map((b) => ({ ...b, status: undefined })), ...remote.filter(exact)])
     return combined.map((b) => {
       const saved = findIn(owned, b)
-      return { ...b, title: b.title || '', author: b.author || '', status: saved?.status, reason: saved ? '' : 'Not in your catalog yet' } as Suggestion & { status?: string }
+      return { ...b, title: b.title || '', author: b.author || '', status: saved?.status, reason: saved ? '' : 'Not in your library yet' }
     })
   }, [books, remote, needle, owned])
   const visible = hideOwned ? tagged.filter((b) => b.status !== 'owned') : tagged
@@ -134,7 +409,7 @@ function ByAuthor() {
       setTotal(result.total)
       setNotice(result.total ? `Open Library · page ${nextPage} of ${Math.max(nextPage, Math.ceil(result.total / 24))}.` : 'Open Library has no books for this author.')
     } catch (error) {
-      if (mine === nonce.current) setNotice(`${errorMessage(error)} Local matches are still shown.`)
+      if (mine === nonce.current) setNotice(`${errorMessage(error)} Books already in your library are still shown.`)
     } finally {
       if (mine === nonce.current) setBusy(false)
     }
@@ -165,7 +440,7 @@ function ByAuthor() {
             }}
           />
         </label>
-        <button className="btn" disabled={busy || !name.trim()}>
+        <button className="btn big" disabled={busy || !name.trim()}>
           {busy ? 'Searching…' : 'Search Open Library'}
         </button>
       </form>
@@ -176,10 +451,9 @@ function ByAuthor() {
         {tagged.length
           ? `${tagged.length} ${tagged.length === 1 ? 'title' : 'titles'} · ${ownedCount} owned · ${tagged.length - ownedCount} without an owned copy`
           : needle
-            ? 'No matches in your catalog or the starter lists yet — search online.'
+            ? 'No matches in your library or the reading lists yet — search online.'
             : 'Enter an author’s first and last name.'}
       </p>
-      {needle === 'danielle steel' && <p className="muted small">Includes all 58 titles from the photographed checklist.</p>}
       {notice && <p className="msg">{notice}</p>}
       <BookGrid books={visible} />
       {page > 0 && page * 24 < total && (
@@ -190,3 +464,4 @@ function ByAuthor() {
     </>
   )
 }
+

@@ -10,6 +10,10 @@ export const STATUS_LABELS: Record<Status, string> = {
   other: 'Other'
 }
 
+export type ReadStatus = 'unread' | 'reading' | 'read'
+
+export const READ_LABELS: Record<ReadStatus, string> = { unread: 'Not read yet', reading: 'Reading now', read: 'Read' }
+
 export interface ShelfPoint {
   section: string
   shelf: string
@@ -43,6 +47,11 @@ export interface Book {
   publisher?: string
   pages?: number
   notes?: string
+  /** Reading progress, independent of owning the book. */
+  readStatus?: ReadStatus
+  favorite?: boolean
+  /** ISO date (YYYY-MM-DD) the book was finished. */
+  dateRead?: string
   locations?: ShelfPoint[]
   addedAt?: string
   updatedAt?: string

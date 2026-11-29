@@ -4,7 +4,7 @@
  * Everything here is pure so it can run in the main process and in tests.
  */
 import { toIsbn13 } from './isbn'
-import type { Book, MergeResult, PlaceChoice, ShelfPoint, Status } from './types'
+import type { Book, MergeResult, PlaceChoice, ReadStatus, ShelfPoint, Status } from './types'
 import { STATUSES } from './types'
 
 /** Remove a leading byte-order mark (Excel and Notepad add one). */
@@ -18,6 +18,20 @@ export function norm(value: unknown): string {
     .replace(/['’‘ʼ]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
+}
+
+/** Reading status, falling back to the legacy combined status field. */
+export function readStatusOf(book: Partial<Book>): ReadStatus {
+  if (book.readStatus === 'read' || book.readStatus === 'reading' || book.readStatus === 'unread') return book.readStatus
+  return book.status === 'read' ? 'read' : book.status === 'reading' ? 'reading' : 'unread'
+}
+
+const READ_RANK: Record<string, number> = { unread: 0, reading: 1, read: 2 }
+
+/** Goodreads dates look like 2021/03/14; keep ISO YYYY-MM-DD. */
+export function isoDate(value: string): string {
+  const m = String(value || '').trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/)
+  return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : ''
 }
 
 export function isStatus(value: unknown): value is Status {
@@ -168,6 +182,10 @@ export function mergeFields(oldBook: Book, newBook: Partial<Book>): Book {
       if ((STATUS_RANK[value as string] ?? -1) > (STATUS_RANK[result.status] ?? -1)) result.status = value as Status
     } else if (key === 'rating') {
       if (!Number(result.rating) && Number(value) > 0) result.rating = value as number
+    } else if (key === 'readStatus') {
+      if ((READ_RANK[value as string] ?? -1) > (READ_RANK[readStatusOf(result)] ?? -1)) result.readStatus = value as ReadStatus
+    } else if (key === 'favorite') {
+      if (value === true) result.favorite = true
     } else if (key === 'id' || key === 'addedAt' || key === 'updatedAt') {
       continue
     } else if (!filled(result[key])) {
@@ -380,6 +398,10 @@ export function parseGoodreadsCsv(text: string): ParsedImport {
     else if (shelfKeys.some((s) => ['wishlist', 'wish list', 'to buy', 'to read'].includes(s))) status = 'wishlist'
     const myRating = Number(get('my rating'))
     const pages = Number(get('number of pages'))
+    const readKey = norm(readShelf)
+    const readStatus: ReadStatus = readKey === 'read' ? 'read' : readKey === 'currently reading' ? 'reading' : 'unread'
+    const dateRead = isoDate(get('date read'))
+    const favorite = shelfKeys.some((s) => ['favorites', 'favourites', 'favorite', 'favourite'].includes(s))
     const book: Book = {
       title,
       author,
@@ -390,8 +412,11 @@ export function parseGoodreadsCsv(text: string): ParsedImport {
       status,
       rating: myRating >= 1 && myRating <= 5 ? myRating : 0,
       readShelf,
-      shelves
+      shelves,
+      readStatus
     }
+    if (dateRead) book.dateRead = dateRead
+    if (favorite) book.favorite = true
     const publisher = get('publisher')
     if (publisher) book.publisher = publisher
     if (pages > 0) book.pages = pages

@@ -3,7 +3,8 @@ import { parseBarcode } from '@shared/isbn'
 import { ScanBurstDetector } from '@shared/scanDetector'
 import { DEFAULT_SCANNER_SETTINGS, type AppInfo, type ScanSuffix } from '@shared/types'
 import { Icon } from '../components/Icon'
-import { api } from '../lib/api'
+import { api, errorMessage } from '../lib/api'
+import { timeAgo, useRecs } from '../lib/useRecs'
 import { playCue } from '../lib/sound'
 import { useApp } from '../store'
 
@@ -123,6 +124,108 @@ function ScannerTest() {
   )
 }
 
+const KEY_INFO = {
+  nyt: { label: 'New York Times Books API key', help: 'Free from developer.nytimes.com — adds this week’s bestseller lists.', url: 'https://developer.nytimes.com/get-started' },
+  anthropic: { label: 'Anthropic API key', help: 'From console.anthropic.com — lets Claude re-order the top picks and explain them. Uses your Anthropic account (a few cents per refresh).', url: 'https://console.anthropic.com/' }
+} as const
+
+function KeyField({ name, hasKey }: { name: 'nyt' | 'anthropic'; hasKey: boolean }) {
+  const app = useApp()
+  const [value, setValue] = useState('')
+  const info = KEY_INFO[name]
+  const save = async (next: string | null) => {
+    try {
+      await api.recs.setKey(name, next)
+      setValue('')
+      app.toast(next ? 'Key saved securely on this PC.' : 'Key removed.')
+    } catch (error) {
+      app.toast(errorMessage(error), { tone: 'error' })
+    }
+  }
+  return (
+    <div className="keyfield">
+      <label className="field">
+        {info.label}
+        <span className="muted small">
+          {info.help}{' '}
+          <a href={info.url} target="_blank" rel="noopener noreferrer">
+            Get a key
+          </a>
+        </span>
+        <input type="password" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} placeholder={hasKey ? 'A key is saved — paste a new one to replace it' : 'Paste your key'} />
+      </label>
+      <div className="actionrow">
+        <button type="button" className="btn touch" disabled={!value.trim()} onClick={() => void save(value)}>
+          Save key
+        </button>
+        {hasKey && (
+          <>
+            <span className="badge ok">Key saved</span>
+            <button type="button" className="plain touch" onClick={() => void save(null)}>
+              Remove key
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RecommendationSettings() {
+  const app = useApp()
+  const { state, reload } = useRecs(null)
+  if (!state) return null
+  return (
+    <section className="sheet">
+      <h2>Recommendations</h2>
+      <p className="muted">
+        Suggestions are based on every book in your library — owned books count most, wish-list books a little, and your ratings, favourites and “not for me” choices steer them. They refresh daily and after you finish scanning. Last updated {timeAgo(state.updatedAt)}.
+      </p>
+      <ul className="sources">
+        {state.sources.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={s.enabled}
+              className={s.enabled ? 'switch on' : 'switch'}
+              onClick={() => void api.recs.setSourceEnabled(s.id, !s.enabled).then(reload)}
+              aria-label={s.label}
+            >
+              <span />
+            </button>
+            <div>
+              <strong>{s.label}</strong>
+              <span className="muted small">{s.description}</span>
+              <span className="small">
+                {s.requiresKey && !s.hasKey
+                  ? 'Needs a key (below) — off until then.'
+                  : s.lastError
+                    ? `Last try: ${s.lastError}`
+                    : s.lastRun
+                      ? `Found ${s.lastCount ?? 0} books ${timeAgo(s.lastRun)}.`
+                      : 'Not run yet.'}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <h3>Optional keys</h3>
+      <p className="muted small">Bookroom works fully without these. Keys are encrypted with Windows’ secure storage and only ever sent to the service they belong to.</p>
+      <KeyField name="nyt" hasKey={state.sources.some((s) => s.requiresKey === 'nyt' && s.hasKey)} />
+      <KeyField name="anthropic" hasKey={state.sources.some((s) => s.requiresKey === 'anthropic' && s.hasKey)} />
+      <div className="actionrow">
+        <button type="button" className="plain touch" disabled={state.refreshing} onClick={() => void api.recs.refresh().then(reload)}>
+          <Icon name="refresh" size={18} /> {state.refreshing ? 'Refreshing…' : 'Refresh suggestions now'}
+        </button>
+        <button type="button" className="minor" onClick={() => app.navigate('discover')}>
+          See suggestions
+        </button>
+      </div>
+    </section>
+  )
+}
+
 export function SettingsPage() {
   const app = useApp()
   const s = app.scanner
@@ -196,6 +299,8 @@ export function SettingsPage() {
           </li>
         </ol>
       </section>
+
+      <RecommendationSettings />
 
       <section className="sheet">
         <h2>Your data</h2>

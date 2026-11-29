@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { displayIsbn, isbn13To10 } from '@shared/isbn'
-import { displayLocation, listLocations, sameLocation, storeLinks } from '@shared/records'
+import { displayLocation, listLocations, readStatusOf, sameLocation, storeLinks } from '@shared/records'
 import { STARTER_WANTED } from '@shared/starter'
-import { STATUS_LABELS, STATUSES, type Book, type SavedBook, type ShelfPoint, type Status } from '@shared/types'
+import { READ_LABELS, STATUS_LABELS, STATUSES, type Book, type ReadStatus, type SavedBook, type ShelfPoint, type Status } from '@shared/types'
 import { api } from '../lib/api'
 import { useApp } from '../store'
 import { BookArt } from './BookArt'
@@ -52,6 +52,8 @@ function BookDetail({ book }: { book: Partial<Book> }) {
   const [subjects, setSubjects] = useState((data.subjects || []).join(', '))
   const [notes, setNotes] = useState((data.notes as string) || '')
   const [placing, setPlacing] = useState<ShelfPoint | null>(null)
+  const [readStatus, setReadStatus] = useState<ReadStatus>(readStatusOf(data))
+  const [favorite, setFavorite] = useState(Boolean(data.favorite))
 
   useEffect(() => {
     setStatus(saved?.status ?? 'wishlist')
@@ -77,6 +79,9 @@ function BookDetail({ book }: { book: Partial<Book> }) {
     const edits: Partial<Book> = {
       status,
       rating,
+      readStatus,
+      favorite,
+      dateRead: readStatus === 'read' ? (data.dateRead as string) || new Date().toISOString().slice(0, 10) : undefined,
       subjects: subjects.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 80),
       notes: notes.trim() || undefined
     }
@@ -213,6 +218,19 @@ function BookDetail({ book }: { book: Partial<Book> }) {
       )}
 
       <form className="bookform detail-form" onSubmit={saveChanges}>
+        <div className="signals">
+          <div className="segmented big" role="radiogroup" aria-label="Reading">
+            {(['unread', 'reading', 'read'] as const).map((r) => (
+              <button key={r} type="button" role="radio" aria-checked={readStatus === r} onClick={() => setReadStatus(r)}>
+                {READ_LABELS[r]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={favorite ? 'fav on' : 'fav'} aria-pressed={favorite} onClick={() => setFavorite((f) => !f)}>
+            <Icon name="heart" size={22} fill={favorite} /> {favorite ? 'A favourite' : 'Mark as favourite'}
+          </button>
+          {readStatus === 'read' && data.dateRead && <span className="muted small">Finished {String(data.dateRead)}</span>}
+        </div>
         <div className="duo">
           <label className="field">
             Collection

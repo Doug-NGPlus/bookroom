@@ -1,10 +1,13 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
-import { API_SHAPE, channel, type BookroomApi } from '@shared/api'
+import { API_SHAPE, channel, EVENT_CHANNEL, type BookroomApi } from '@shared/api'
 import type { LookupBook } from '@shared/types'
 import { LibraryDb } from './db'
+import { CachedHttp } from './http'
+import { SafeKeyStore } from './keys'
 import { LookupService, type FetchLike } from './lookup'
+import { RecommendationService } from './recs/service'
 
 const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_RENDERER_URL)
 
@@ -24,6 +27,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 
 let db: LibraryDb
 let lookup: LookupService
+let recs: RecommendationService
 let mainWindow: BrowserWindow | null = null
 
 function loadFixtures(): Record<string, LookupBook | null> | undefined {
@@ -107,6 +111,30 @@ const api: BookroomApi = {
     author: (name, page) => lookup.author(name, page),
     recommend: (books) => lookup.recommend(books)
   },
+  recs: {
+    state: async () => recs.state(),
+    refresh: async () => {
+      void recs.refresh()
+    },
+    hide: async (rec) => {
+      recs.hide(rec)
+      notify()
+    },
+    unhide: async (key) => {
+      recs.unhide(key)
+      notify()
+    },
+    setSourceEnabled: async (id, on) => {
+      recs.setSourceEnabled(id, on)
+      notify()
+    },
+    setKey: async (name, value) => {
+      if (name !== 'nyt' && name !== 'anthropic') throw new Error('Unknown key.')
+      recs.setKey(name, typeof value === 'string' ? value : null)
+      notify()
+    },
+    bibliography: async (author) => recs.bibliography(String(author || '').slice(0, 200))
+  },
   files: {
     exportBackup: async () => {
       const result = await dialog.showSaveDialog(mainWindow!, {
@@ -157,6 +185,10 @@ const api: BookroomApi = {
       return mainWindow.isFullScreen()
     }
   }
+}
+
+function notify(): void {
+  mainWindow?.webContents.send(EVENT_CHANNEL, { type: 'recs-updated' })
 }
 
 function trustedSender(event: IpcMainInvokeEvent): boolean {
@@ -241,6 +273,14 @@ app.whenReady().then(() => {
   // Bookroom needs no browser permissions (camera, mic, notifications, geolocation…).
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
+
+  const http = new CachedHttp({ fetch: net.fetch as unknown as FetchLike, cache: db, offline: process.env.BOOKROOM_OFFLINE === '1' })
+  recs = new RecommendationService(db, http, new SafeKeyStore(db), notify)
+  // Refresh suggestions in the background when they are more than a day old.
+  if (!process.env.BOOKROOM_LOOKUP_FIXTURES) {
+    setTimeout(() => recs.isStale() && void recs.refresh(), 20_000)
+    setInterval(() => recs.isStale() && void recs.refresh(), 3 * 3600_000)
+  }
 
   protocol.handle(COVER_SCHEME, serveCover)
   registerIpc()

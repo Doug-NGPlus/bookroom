@@ -1,0 +1,194 @@
+/**
+ * Runs recommendation sources in the background, caches the candidate pool
+ * in SQLite, and ranks it against the *current* library on every read — so a
+ * book that was just added disappears from suggestions immediately, and the
+ * app works offline from the last pool.
+ */
+import { buildProfile, mergeCandidates, rankRecommendations, type Candidate, type Recommendation } from '@shared/recs'
+import type { RecsState, SourceStatus } from '@shared/api'
+import type { LibraryDb } from '../db'
+import type { CachedHttp } from '../http'
+import { applyRerank, claudeErrorMessage, RERANK_MODEL, rerankWithClaude } from './claude'
+import { ALL_SOURCES, authorBibliography, type KeyName, type RecommendationSource } from './sources'
+
+interface StoredPool {
+  candidates: Candidate[]
+  collectedAt: string
+  offline: boolean
+}
+
+interface StoredRerank {
+  order: { key: string; reason: string }[]
+  at: string
+}
+
+interface SourceRun {
+  count?: number
+  error?: string
+  at?: string
+}
+
+export interface KeyStore {
+  get(name: KeyName): string | null
+  has(name: KeyName): boolean
+  set(name: KeyName, value: string | null): void
+}
+
+const STALE_AFTER = 24 * 3600_000
+export const CLAUDE_SOURCE = { id: 'claude-rerank', label: 'Claude re-ranking', description: `Lets Claude (${RERANK_MODEL}) re-order the top picks and explain each one. Needs an Anthropic API key; costs a few cents per refresh.`, requiresKey: 'anthropic' as KeyName }
+
+export class RecommendationService {
+  private refreshing: Promise<void> | null = null
+  private message = ''
+
+  constructor(
+    private db: LibraryDb,
+    private http: CachedHttp,
+    private keys: KeyStore,
+    private emit: () => void,
+    private sources: RecommendationSource[] = ALL_SOURCES
+  ) {}
+
+  private enabledMap(): Record<string, boolean> {
+    return this.db.getSetting<Record<string, boolean>>('recsSources') ?? {}
+  }
+
+  private isEnabled(id: string, fallback: boolean): boolean {
+    return this.enabledMap()[id] ?? fallback
+  }
+
+  setSourceEnabled(id: string, on: boolean): void {
+    this.db.setSetting('recsSources', { ...this.enabledMap(), [id]: on })
+  }
+
+  setKey(name: KeyName, value: string | null): void {
+    this.keys.set(name, value && value.trim() ? value.trim() : null)
+  }
+
+  private runs(): Record<string, SourceRun> {
+    return this.db.getSetting<Record<string, SourceRun>>('recsRuns') ?? {}
+  }
+
+  sourceStatus(): SourceStatus[] {
+    const runs = this.runs()
+    const list = [...this.sources.map((s) => ({ ...s, defaultEnabled: s.defaultEnabled })), { ...CLAUDE_SOURCE, defaultEnabled: true }]
+    return list.map((s) => ({
+      id: s.id,
+      label: s.label,
+      description: s.description,
+      requiresKey: s.requiresKey,
+      hasKey: s.requiresKey ? this.keys.has(s.requiresKey) : true,
+      enabled: this.isEnabled(s.id, s.defaultEnabled),
+      lastCount: runs[s.id]?.count,
+      lastError: runs[s.id]?.error,
+      lastRun: runs[s.id]?.at
+    }))
+  }
+
+  /** Current recommendations, ranked against the library as it is right now. */
+  state(): RecsState {
+    const pool = this.db.getSetting<StoredPool>('recsPool')
+    const books = this.db.allBooks()
+    const hidden = this.db.hiddenRecs()
+    let items: Recommendation[] = pool ? rankRecommendations(pool.candidates, books, hidden, { limit: 200 }) : []
+    const rerank = this.db.getSetting<StoredRerank>('recsRerank')
+    if (rerank && this.isEnabled(CLAUDE_SOURCE.id, true) && this.keys.has('anthropic')) items = applyRerank(items, rerank.order)
+    return {
+      refreshing: Boolean(this.refreshing),
+      updatedAt: pool?.collectedAt ?? null,
+      offline: pool?.offline ?? false,
+      items,
+      sources: this.sourceStatus(),
+      hidden,
+      message: this.message,
+      librarySize: books.length
+    }
+  }
+
+  isStale(now = Date.now()): boolean {
+    const pool = this.db.getSetting<StoredPool>('recsPool')
+    return !pool || now - Date.parse(pool.collectedAt) > STALE_AFTER
+  }
+
+  /** Start a background refresh (no-op if one is running). */
+  refresh(): Promise<void> {
+    if (this.refreshing) return this.refreshing
+    this.message = 'Looking for books that fit your library…'
+    this.refreshing = this.run().finally(() => {
+      this.refreshing = null
+      this.emit()
+    })
+    this.emit()
+    return this.refreshing
+  }
+
+  private async run(): Promise<void> {
+    const books = this.db.allBooks()
+    const hidden = this.db.hiddenRecs()
+    const profile = buildProfile(books, hidden)
+    const workKeys = new Map<string, string>()
+    const runs = this.runs()
+    const candidates: Candidate[] = []
+    let offline = false
+    for (const source of this.sources) {
+      if (!this.isEnabled(source.id, source.defaultEnabled)) continue
+      if (source.requiresKey && !this.keys.has(source.requiresKey)) continue
+      try {
+        const found = await source.collect({ books, profile, http: this.http, key: (n) => this.keys.get(n), workKeys })
+        candidates.push(...found)
+        runs[source.id] = { count: found.length, at: new Date().toISOString() }
+      } catch (error) {
+        const e = error as { offline?: boolean; message?: string }
+        if (e.offline) offline = true
+        runs[source.id] = { ...runs[source.id], error: e.message || 'Failed', at: new Date().toISOString() }
+      }
+      this.emit()
+    }
+    // Keep the previous pool's candidates when sources fail, so offline stays useful.
+    const previous = this.db.getSetting<StoredPool>('recsPool')
+    const failedIds = new Set(Object.entries(runs).filter(([, r]) => r.error).map(([id]) => id))
+    const carried = (previous?.candidates ?? []).filter((c) => c.sources.some((s) => failedIds.has(s) || (s === 'google-authors' && failedIds.has('openlibrary-authors'))))
+    const pool = mergeCandidates([...candidates, ...carried])
+    this.db.setSetting('recsPool', { candidates: pool, collectedAt: new Date().toISOString(), offline } satisfies StoredPool)
+
+    // Optional Claude pass over the top of the ranked list.
+    const apiKey = this.keys.get('anthropic')
+    if (apiKey && this.isEnabled(CLAUDE_SOURCE.id, true) && !offline) {
+      try {
+        const ranked = rankRecommendations(pool, books, hidden, { limit: 40 })
+        if (ranked.length >= 3) {
+          const result = await rerankWithClaude(apiKey, ranked, books, profile)
+          this.db.setSetting('recsRerank', { order: result.order, at: new Date().toISOString() } satisfies StoredRerank)
+          runs[CLAUDE_SOURCE.id] = { count: result.order.length, at: new Date().toISOString() }
+        }
+      } catch (error) {
+        runs[CLAUDE_SOURCE.id] = { ...runs[CLAUDE_SOURCE.id], error: claudeErrorMessage(error), at: new Date().toISOString() }
+      }
+    }
+    this.db.setSetting('recsRuns', runs)
+    const errors = Object.values(runs).filter((r) => r.error).length
+    this.message = offline
+      ? 'You’re offline — showing suggestions saved earlier.'
+      : errors
+        ? 'Some sources didn’t answer; showing what was found.'
+        : ''
+  }
+
+  hide(rec: { key: string; title: string; author: string }): void {
+    this.db.hideRec(rec.key, rec.title, rec.author)
+  }
+
+  unhide(key: string): void {
+    this.db.unhideRec(key)
+  }
+
+  /** An author's bibliography for checklists (cached; works offline after the first load). */
+  async bibliography(author: string): Promise<{ items: Candidate[]; offline: boolean; error?: string }> {
+    try {
+      return { items: await authorBibliography(this.http, author, 150), offline: false }
+    } catch (error) {
+      const e = error as { offline?: boolean; message?: string }
+      return { items: [], offline: Boolean(e.offline), error: e.message }
+    }
+  }
+}

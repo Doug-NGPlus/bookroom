@@ -1,5 +1,6 @@
 /** The typed bridge between renderer and main process (exposed as `window.bookroom`). */
 import type { Suggestion } from './recommend'
+import type { Candidate, Recommendation } from './recs'
 import type {
   AppInfo,
   Book,
@@ -23,6 +24,38 @@ export interface AuthorSearchResult {
   books: LookupBook[]
   total: number
 }
+
+export interface SourceStatus {
+  id: string
+  label: string
+  description: string
+  requiresKey?: 'nyt' | 'anthropic'
+  hasKey: boolean
+  enabled: boolean
+  lastCount?: number
+  lastError?: string
+  lastRun?: string
+}
+
+export interface HiddenRecInfo {
+  key: string
+  title: string
+  author: string
+  hiddenAt: string
+}
+
+export interface RecsState {
+  refreshing: boolean
+  updatedAt: string | null
+  offline: boolean
+  items: Recommendation[]
+  sources: SourceStatus[]
+  hidden: HiddenRecInfo[]
+  message: string
+  librarySize: number
+}
+
+export type AppEvent = { type: 'recs-updated' }
 
 export interface OpenedFile {
   name: string
@@ -51,6 +84,17 @@ export interface BookroomApi {
     author(name: string, page: number): Promise<AuthorSearchResult>
     recommend(books: Partial<Book>[]): Promise<Suggestion[]>
   }
+  recs: {
+    state(): Promise<RecsState>
+    /** Start a background refresh; resolves immediately. */
+    refresh(): Promise<void>
+    hide(rec: { key: string; title: string; author: string }): Promise<void>
+    unhide(key: string): Promise<void>
+    setSourceEnabled(id: string, on: boolean): Promise<void>
+    /** Store (or clear, with null) an API key. Keys are encrypted and never returned. */
+    setKey(name: 'nyt' | 'anthropic', value: string | null): Promise<void>
+    bibliography(author: string): Promise<{ items: Candidate[]; offline: boolean; error?: string }>
+  }
   files: {
     exportBackup(): Promise<{ saved: boolean; path?: string; count?: number }>
     open(kind: 'goodreads' | 'backup'): Promise<OpenedFile | null>
@@ -73,9 +117,12 @@ export const API_SHAPE: { [K in keyof BookroomApi]: (keyof BookroomApi[K])[] } =
   library: ['snapshot', 'commit', 'place', 'update', 'remove', 'undo'],
   shelves: ['add', 'renameSection', 'renameShelf', 'moveSection', 'moveShelf', 'remove'],
   lookup: ['isbn', 'author', 'recommend'],
+  recs: ['state', 'refresh', 'hide', 'unhide', 'setSourceEnabled', 'setKey', 'bibliography'],
   files: ['exportBackup', 'open'],
   settings: ['get', 'set'],
   app: ['info', 'openDataFolder', 'openExternal', 'toggleFullScreen']
 }
+
+export const EVENT_CHANNEL = 'bookroom:event'
 
 export const channel = (group: string, method: string): string => `bookroom:${group}.${method}`
