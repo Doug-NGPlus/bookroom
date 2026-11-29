@@ -2,10 +2,10 @@
  * Discover: suggestions based on the whole library (however each book was
  * added), author checklists, and an author search.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { authorKeys, editorialPicks, findIn, indexBooks, localRecommendations, nameKey, starterBooks, uniqueBooks } from '@shared/recommend'
-import { authorKey } from '@shared/records'
-import { authorChecklist, type Candidate, type ChecklistEntry, type RecCategory, type Recommendation } from '@shared/recs'
+import { authorKey, norm } from '@shared/records'
+import { authorChecklist, sortChecklistAuthors, type AuthorSort, type Candidate, type ChecklistCounts, type ChecklistEntry, type RecCategory, type Recommendation } from '@shared/recs'
 import { STARTER_CHECKED, STARTER_WANTED } from '@shared/starter'
 import type { Book, LookupBook } from '@shared/types'
 import { BookArt } from '../components/BookArt'
@@ -251,21 +251,61 @@ function Checklists() {
 
   useEffect(() => void api.settings.get<string[]>('checklistAuthors').then((p) => setPinned(p ?? [])), [])
 
-  // Authors with several books in the library, plus pinned ones and the photographed checklist.
-  const authors = useMemo(() => {
-    const counts = new Map<string, { name: string; count: number }>()
-    for (const b of app.books) {
-      for (const name of String(b.author || '').split(/\s*;\s*/).filter(Boolean)) {
-        const k = authorKey(name)
-        const e = counts.get(k) ?? { name, count: 0 }
-        e.count++
-        counts.set(k, e)
-      }
-    }
-    const list = [...counts.values()].filter((a) => a.count >= 2 || pinned.some((p) => authorKey(p) === authorKey(a.name)))
-    for (const p of [DS, ...pinned]) if (!list.some((a) => authorKey(a.name) === authorKey(p))) list.push({ name: p, count: counts.get(authorKey(p))?.count ?? 0 })
-    return list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  const [summaries, setSummaries] = useState<Record<string, ChecklistCounts>>({})
+  const [prefetch, setPrefetch] = useState<{ running: boolean; done: number; total: number } | null>(null)
+  const [authorQuery, setAuthorQuery] = useState('')
+  const [authorSort, setAuthorSort] = useState<AuthorSort>('missing')
+  const prefetched = useRef(false)
+
+  useEffect(() => void api.settings.get<AuthorSort>('checklistSort').then((s) => s && setAuthorSort(s)), [])
+
+  // Every author in the library (even with one book), plus pinned authors and the photographed checklist.
+  const names = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const b of app.books) for (const name of String(b.author || '').split(/\s*;\s*/).filter(Boolean)) if (!map.has(authorKey(name))) map.set(authorKey(name), name)
+    for (const p of [DS, ...pinned]) if (!map.has(authorKey(p))) map.set(authorKey(p), p)
+    return [...map.values()]
   }, [app.books, pinned])
+
+  const loadSummaries = useCallback(async () => setSummaries(await api.recs.checklistSummaries(names)), [names])
+
+  useEffect(() => {
+    void loadSummaries()
+  }, [loadSummaries])
+
+  // Fill in unknown "missing" counts in the background, politely.
+  useEffect(() => {
+    if (prefetched.current || !Object.keys(summaries).length) return
+    const unknown = names.filter((n) => summaries[n]?.missing === null)
+    if (!unknown.length) return
+    prefetched.current = true
+    void api.recs.prefetchChecklists(unknown)
+  }, [summaries, names])
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const off = window.bookroom.events.on((e) => {
+      if (e.type !== 'checklists-updated') return
+      setPrefetch(e.progress)
+      if (!timer)
+        timer = setTimeout(() => {
+          timer = undefined
+          void loadSummaries()
+        }, 1200)
+    })
+    return () => {
+      off()
+      clearTimeout(timer)
+    }
+  }, [loadSummaries])
+
+  const authors = useMemo(() => {
+    const q = norm(authorQuery)
+    const list = names
+      .filter((n) => !q || norm(n).includes(q))
+      .map((name) => ({ name, counts: summaries[name] ?? { owned: 0, wishlist: 0, missing: null } }))
+    return sortChecklistAuthors(list, authorSort)
+  }, [names, summaries, authorQuery, authorSort])
 
   const current = selected || authors[0]?.name || DS
 
@@ -301,12 +341,39 @@ function Checklists() {
   return (
     <div className="checklists">
       <aside className="checklist-authors" aria-label="Authors">
-        {authors.map((a) => (
-          <button key={a.name} type="button" className={authorKey(a.name) === authorKey(current) ? 'section-pick active' : 'section-pick'} aria-pressed={authorKey(a.name) === authorKey(current)} onClick={() => setSelected(a.name)}>
-            <strong>{a.name}</strong>
-            <span>{a.count === 1 ? '1 book in your library' : `${a.count} books in your library`}</span>
-          </button>
-        ))}
+        <label className="searchbox">
+          <Icon name="search" size={17} />
+          <input type="search" value={authorQuery} onChange={(e) => setAuthorQuery(e.target.value)} placeholder="Find an author" aria-label="Find an author" />
+        </label>
+        <div className="segmented" role="radiogroup" aria-label="Sort authors">
+          {(
+            [
+              ['missing', 'Most missing'],
+              ['az', 'A–Z'],
+              ['owned', 'Most owned']
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={authorSort === k}
+              onClick={() => {
+                setAuthorSort(k)
+                void api.settings.set('checklistSort', k)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {prefetch?.running && (
+          <p className="muted small" role="status">
+            <span className="spinner" aria-hidden="true" /> Counting each author’s books… {prefetch.done} of {prefetch.total}
+          </p>
+        )}
+        <AuthorList authors={authors} current={current} onPick={setSelected} />
+        {!authors.length && <p className="notice">No author matches “{authorQuery}”.</p>}
         <form
           className="add-author"
           onSubmit={(e) => {
@@ -375,6 +442,49 @@ function Checklists() {
         </ul>
         {!visible.length && bib && <p className="notice">{filter === 'missing' ? 'You have every book Bookroom knows about. 🎉' : 'Nothing to show.'}</p>}
       </section>
+    </div>
+  )
+}
+
+const AUTHOR_ROW = 84
+
+/** A virtualized list of big author buttons with owned / missing counts. */
+function AuthorList({ authors, current, onPick }: { authors: { name: string; counts: ChecklistCounts }[]; current: string; onPick(name: string): void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState({ top: 0, height: 600 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => setView({ top: el.scrollTop, height: el.clientHeight })
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      ro.disconnect()
+    }
+  }, [])
+  const first = Math.max(0, Math.floor(view.top / AUTHOR_ROW) - 3)
+  const last = Math.min(authors.length, Math.ceil((view.top + view.height) / AUTHOR_ROW) + 3)
+  return (
+    <div ref={ref} className="author-scroll" role="list">
+      <div style={{ height: authors.length * AUTHOR_ROW, position: 'relative' }}>
+        {authors.slice(first, last).map((a, i) => {
+          const active = authorKey(a.name) === authorKey(current)
+          const { owned, missing } = a.counts
+          return (
+            <div role="listitem" key={a.name} style={{ position: 'absolute', top: (first + i) * AUTHOR_ROW, left: 0, right: 0, height: AUTHOR_ROW - 8 }}>
+              <button type="button" className={active ? 'section-pick author-pick active' : 'section-pick author-pick'} aria-pressed={active} onClick={() => onPick(a.name)}>
+                <strong>{a.name}</strong>
+                <span>
+                  {owned} owned · {missing === null ? <em className="counting">counting…</em> : `${missing} missing`}
+                </span>
+              </button>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

@@ -9,6 +9,7 @@
  */
 import { toIsbn13 } from './isbn'
 import { authorKey, readStatusOf } from './records'
+import { STARTER_CHECKED, STARTER_WANTED } from './starter'
 import type { Book } from './types'
 
 /* ------------------------------------------------------------- types */
@@ -420,6 +421,45 @@ export interface ChecklistEntry {
   /** Owned / wish list / not in the library. */
   state: 'owned' | 'wishlist' | 'missing'
   bookId?: string
+}
+
+export interface ChecklistCounts {
+  owned: number
+  wishlist: number
+  /** null until the author's bibliography has been downloaded. */
+  missing: number | null
+}
+
+/** Add the bundled photographed checklist when the author is Danielle Steel. */
+export function withBundledChecklist<T extends { title: string; author: string; isbn?: string }>(author: string, bibliography: T[]): (T | { title: string; author: string; isbn?: string })[] {
+  if (authorKey(author) !== 'danielle steel') return bibliography
+  return [...[...STARTER_WANTED, ...STARTER_CHECKED].map((b) => ({ title: b.title, author: 'Danielle Steel', isbn: b.isbn })), ...bibliography]
+}
+
+/** Owned / wish list / missing counts for one author; `bibliography` null = not downloaded yet. */
+export function checklistCounts(author: string, bibliography: Omit<ChecklistEntry, 'state' | 'bookId'>[] | null, books: (Partial<Book> & { id?: string })[]): ChecklistCounts {
+  const known = bibliography === null && authorKey(author) !== 'danielle steel' ? null : withBundledChecklist(author, bibliography ?? [])
+  const entries = authorChecklist(known ?? [], books, author)
+  return {
+    owned: entries.filter((e) => e.state === 'owned').length,
+    wishlist: entries.filter((e) => e.state === 'wishlist').length,
+    missing: known === null ? null : entries.filter((e) => e.state === 'missing').length
+  }
+}
+
+export type AuthorSort = 'missing' | 'az' | 'owned'
+
+/** Order the checklist author list. Unknown missing counts sort after known ones. */
+export function sortChecklistAuthors<T extends { name: string; counts: ChecklistCounts }>(list: T[], sort: AuthorSort): T[] {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  const surname = (n: string) => n.trim().split(/\s+/).pop() || n
+  return [...list].sort((a, b) => {
+    if (sort === 'az') return surname(a.name).localeCompare(surname(b.name), undefined, { sensitivity: 'base' }) || byName(a, b)
+    if (sort === 'owned') return b.counts.owned - a.counts.owned || byName(a, b)
+    const am = a.counts.missing ?? -1
+    const bm = b.counts.missing ?? -1
+    return bm - am || b.counts.owned - a.counts.owned || byName(a, b)
+  })
 }
 
 /** Compare an author's bibliography with the library. */

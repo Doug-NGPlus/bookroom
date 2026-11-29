@@ -4,7 +4,7 @@
  * book that was just added disappears from suggestions immediately, and the
  * app works offline from the last pool.
  */
-import { buildProfile, mergeCandidates, rankRecommendations, type Candidate, type Recommendation } from '@shared/recs'
+import { buildProfile, checklistCounts, mergeCandidates, rankRecommendations, type Candidate, type ChecklistCounts, type Recommendation } from '@shared/recs'
 import type { RecsState, SourceStatus } from '@shared/api'
 import type { LibraryDb } from '../db'
 import type { CachedHttp } from '../http'
@@ -185,6 +185,56 @@ export class RecommendationService {
 
   unhide(key: string): void {
     this.db.unhideRec(key)
+  }
+
+  private prefetching = false
+  private prefetchQueue: string[] = []
+  prefetchProgress = { running: false, done: 0, total: 0 }
+
+  /** Counts for each author from bibliographies already downloaded (no network). */
+  async checklistSummaries(authors: string[]): Promise<Record<string, ChecklistCounts>> {
+    const books = this.db.allBooks()
+    const out: Record<string, ChecklistCounts> = {}
+    for (const author of authors.slice(0, 2000)) {
+      const bib: Candidate[] | null = await authorBibliography(this.http, author, 150, true).catch(() => null)
+      out[author] = checklistCounts(author, bib, books)
+    }
+    return out
+  }
+
+  /** Download missing bibliographies in the background, politely, one author at a time. */
+  prefetchBibliographies(authors: string[], onProgress: () => void): void {
+    for (const a of authors) if (!this.prefetchQueue.includes(a)) this.prefetchQueue.push(a)
+    if (this.prefetching) return
+    this.prefetching = true
+    void (async () => {
+      let done = 0
+      while (this.prefetchQueue.length) {
+        const author = this.prefetchQueue.shift()!
+        this.prefetchProgress = { running: true, done, total: done + this.prefetchQueue.length + 1 }
+        try {
+          await authorBibliography(this.http, author, 150, true)
+        } catch (error) {
+          if ((error as { notCached?: boolean }).notCached) {
+            try {
+              await authorBibliography(this.http, author, 150)
+            } catch (e) {
+              const err = e as { offline?: boolean; status?: number }
+              if (err.offline || err.status === 429) {
+                this.prefetchQueue = []
+                break
+              }
+            }
+          }
+        }
+        done++
+        this.prefetchProgress = { running: this.prefetchQueue.length > 0, done, total: done + this.prefetchQueue.length }
+        onProgress()
+      }
+      this.prefetching = false
+      this.prefetchProgress = { running: false, done, total: done }
+      onProgress()
+    })()
   }
 
   /** An author's bibliography for checklists (cached; works offline after the first load). */

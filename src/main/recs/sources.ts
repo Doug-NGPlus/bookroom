@@ -60,7 +60,7 @@ function popularity(editions = 0, ratings = 0): number {
 }
 
 /** One author's books from Open Library, falling back to Google Books. */
-export async function authorBibliography(http: CachedHttp, name: string, limit = 80): Promise<Candidate[]> {
+export async function authorBibliography(http: CachedHttp, name: string, limit = 80, cacheOnly = false): Promise<Candidate[]> {
   const target = authorKey(name)
   try {
     const params = new URLSearchParams({
@@ -69,7 +69,7 @@ export async function authorBibliography(http: CachedHttp, name: string, limit =
       limit: String(limit),
       fields: 'key,title,author_name,cover_i,first_publish_year,subject,edition_count,ratings_count,language'
     })
-    const { data } = await http.json<{ docs?: OlSearchDoc[] }>(`${OL}/search.json?${params}`, { ttlMs: 7 * DAY })
+    const { data } = await http.json<{ docs?: OlSearchDoc[] }>(`${OL}/search.json?${params}`, { ttlMs: 7 * DAY, cacheOnly })
     const docs = (data?.docs ?? []).filter((d) => d.title && (d.author_name ?? []).some((a) => authorKey(a) === target))
     if (docs.length) {
       return docs
@@ -87,9 +87,9 @@ export async function authorBibliography(http: CachedHttp, name: string, limit =
         }))
     }
   } catch (error) {
-    if ((error as { offline?: boolean }).offline) throw error
+    if ((error as { offline?: boolean; notCached?: boolean }).offline || (error as { notCached?: boolean }).notCached) throw error
   }
-  return googleAuthor(http, name)
+  return googleAuthor(http, name, cacheOnly)
 }
 
 interface GoogleVolume {
@@ -106,11 +106,11 @@ interface GoogleVolume {
   }
 }
 
-async function googleAuthor(http: CachedHttp, name: string): Promise<Candidate[]> {
+async function googleAuthor(http: CachedHttp, name: string, cacheOnly = false): Promise<Candidate[]> {
   const q = encodeURIComponent(`inauthor:"${name}"`)
   const { data } = await http.json<{ items?: GoogleVolume[] }>(
     `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=40&printType=books&langRestrict=en&orderBy=relevance`,
-    { ttlMs: 7 * DAY }
+    { ttlMs: 7 * DAY, cacheOnly }
   )
   const target = authorKey(name)
   return (data?.items ?? [])

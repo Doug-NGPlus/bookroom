@@ -145,7 +145,14 @@ const api: BookroomApi = {
       recs.setKey(name, typeof value === 'string' ? value : null)
       notify()
     },
-    bibliography: async (author) => recs.bibliography(String(author || '').slice(0, 200))
+    bibliography: async (author) => recs.bibliography(String(author || '').slice(0, 200)),
+    checklistSummaries: async (authors) => recs.checklistSummaries((Array.isArray(authors) ? authors : []).map((a) => String(a).slice(0, 200))),
+    prefetchChecklists: async (authors) => {
+      if (process.env.BOOKROOM_OFFLINE === '1') return
+      recs.prefetchBibliographies((Array.isArray(authors) ? authors : []).map((a) => String(a).slice(0, 200)), () =>
+        mainWindow?.webContents.send(EVENT_CHANNEL, { type: 'checklists-updated', progress: recs.prefetchProgress })
+      )
+    }
   },
   covers: {
     status: async () => covers.status(),

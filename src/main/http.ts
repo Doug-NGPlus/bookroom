@@ -62,10 +62,15 @@ export class CachedHttp {
    * GET a JSON document, cached for `ttlMs`. `cacheKey` lets callers hide
    * secrets (API keys) from the cache key.
    */
-  async json<T>(url: string, options: { ttlMs: number; headers?: Record<string, string>; cacheKey?: string }): Promise<JsonResult<T>> {
+  async json<T>(url: string, options: { ttlMs: number; headers?: Record<string, string>; cacheKey?: string; cacheOnly?: boolean }): Promise<JsonResult<T>> {
     const key = `http:${options.cacheKey ?? url}`
     const hit = this.opts.cache.getCached<T>(key)
     if (hit && this.now() - hit.fetchedAt < options.ttlMs) return { data: hit.data, stale: false, fromCache: true }
+    // Cache-only reads never touch the network (used to show counts instantly).
+    if (options.cacheOnly) {
+      if (hit) return { data: hit.data, stale: true, fromCache: true }
+      throw Object.assign(new Error('Not downloaded yet.'), { notCached: true })
+    }
     const host = new URL(url).hostname
     try {
       if (this.opts.offline) throw new NetworkError('You appear to be offline.', true)

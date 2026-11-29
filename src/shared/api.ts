@@ -1,6 +1,6 @@
 /** The typed bridge between renderer and main process (exposed as `window.bookroom`). */
 import type { Suggestion } from './recommend'
-import type { Candidate, Recommendation } from './recs'
+import type { Candidate, ChecklistCounts, Recommendation } from './recs'
 import type {
   AppInfo,
   Book,
@@ -69,7 +69,10 @@ export interface CoverChoice {
   label: string
 }
 
-export type AppEvent = { type: 'recs-updated' } | { type: 'covers-progress'; progress: CoverProgress }
+export type AppEvent =
+  | { type: 'recs-updated' }
+  | { type: 'covers-progress'; progress: CoverProgress }
+  | { type: 'checklists-updated'; progress: { running: boolean; done: number; total: number } }
 
 export interface OpenedFile {
   name: string
@@ -108,6 +111,10 @@ export interface BookroomApi {
     /** Store (or clear, with null) an API key. Keys are encrypted and never returned. */
     setKey(name: 'nyt' | 'anthropic', value: string | null): Promise<void>
     bibliography(author: string): Promise<{ items: Candidate[]; offline: boolean; error?: string }>
+    /** Owned/wish list/missing counts per author from cached bibliographies (missing null = unknown). */
+    checklistSummaries(authors: string[]): Promise<Record<string, ChecklistCounts>>
+    /** Start downloading bibliographies for these authors in the background. */
+    prefetchChecklists(authors: string[]): Promise<void>
   }
   covers: {
     status(): Promise<CoverProgress>
@@ -141,7 +148,7 @@ export const API_SHAPE: { [K in keyof BookroomApi]: (keyof BookroomApi[K])[] } =
   library: ['snapshot', 'commit', 'place', 'update', 'remove', 'undo'],
   shelves: ['add', 'renameSection', 'renameShelf', 'moveSection', 'moveShelf', 'remove'],
   lookup: ['isbn', 'author', 'recommend'],
-  recs: ['state', 'refresh', 'hide', 'unhide', 'setSourceEnabled', 'setKey', 'bibliography'],
+  recs: ['state', 'refresh', 'hide', 'unhide', 'setSourceEnabled', 'setKey', 'bibliography', 'checklistSummaries', 'prefetchChecklists'],
   covers: ['status', 'findMissing', 'choices', 'useUrl', 'usePhoto', 'reset'],
   files: ['exportBackup', 'open'],
   settings: ['get', 'set'],
