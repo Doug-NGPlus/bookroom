@@ -300,7 +300,8 @@ export const nytBestsellers: RecommendationSource = {
   label: 'New York Times bestsellers',
   description: 'Adds this week’s bestseller lists. Needs a free NYT Books API key.',
   requiresKey: 'nyt',
-  defaultEnabled: true,
+  // Key-based sources are off until the reader adds a key (which switches them on).
+  defaultEnabled: false,
   async collect(ctx) {
     const key = ctx.key('nyt')
     if (!key) return []

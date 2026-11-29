@@ -62,7 +62,12 @@ export class RecommendationService {
   }
 
   setKey(name: KeyName, value: string | null): void {
-    this.keys.set(name, value && value.trim() ? value.trim() : null)
+    const key = value && value.trim() ? value.trim() : null
+    this.keys.set(name, key)
+    // Key-based sources are off by default; saving a key switches its source on,
+    // removing the key switches it off. The reader can still toggle it afterwards.
+    const ids = name === 'anthropic' ? [CLAUDE_SOURCE.id] : this.sources.filter((s) => s.requiresKey === name).map((s) => s.id)
+    for (const id of ids) this.setSourceEnabled(id, Boolean(key))
   }
 
   private runs(): Record<string, SourceRun> {
@@ -71,7 +76,7 @@ export class RecommendationService {
 
   sourceStatus(): SourceStatus[] {
     const runs = this.runs()
-    const list = [...this.sources.map((s) => ({ ...s, defaultEnabled: s.defaultEnabled })), { ...CLAUDE_SOURCE, defaultEnabled: true }]
+    const list = [...this.sources.map((s) => ({ ...s, defaultEnabled: s.defaultEnabled })), { ...CLAUDE_SOURCE, defaultEnabled: false }]
     return list.map((s) => ({
       id: s.id,
       label: s.label,
@@ -92,7 +97,7 @@ export class RecommendationService {
     const hidden = this.db.hiddenRecs()
     let items: Recommendation[] = pool ? rankRecommendations(pool.candidates, books, hidden, { limit: 200 }) : []
     const rerank = this.db.getSetting<StoredRerank>('recsRerank')
-    if (rerank && this.isEnabled(CLAUDE_SOURCE.id, true) && this.keys.has('anthropic')) items = applyRerank(items, rerank.order)
+    if (rerank && this.isEnabled(CLAUDE_SOURCE.id, false) && this.keys.has('anthropic')) items = applyRerank(items, rerank.order)
     return {
       refreshing: Boolean(this.refreshing),
       updatedAt: pool?.collectedAt ?? null,
@@ -153,7 +158,7 @@ export class RecommendationService {
 
     // Optional Claude pass over the top of the ranked list.
     const apiKey = this.keys.get('anthropic')
-    if (apiKey && this.isEnabled(CLAUDE_SOURCE.id, true) && !offline) {
+    if (apiKey && this.isEnabled(CLAUDE_SOURCE.id, false) && !offline) {
       try {
         const ranked = rankRecommendations(pool, books, hidden, { limit: 40 })
         if (ranked.length >= 3) {

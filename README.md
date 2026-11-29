@@ -133,7 +133,7 @@ The old app's links and data are all kept: Open Library lookups and covers, Good
 
 ### Optional API keys
 
-Both are optional; Bookroom works fully without them. Enter them in *Settings → Recommendations*:
+Both are optional and their sources are off by default; Bookroom works fully without them. Saving a key switches that source on, and removing it switches it off; you can also toggle it yourself. Enter them in *Settings → Recommendations*:
 
 - **NYT Books API:** free from <https://developer.nytimes.com/get-started>.
 - **Anthropic:** from <https://console.anthropic.com/>. This bills your Anthropic account.
