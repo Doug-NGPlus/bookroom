@@ -150,6 +150,11 @@ const api: BookroomApi = {
     },
     openExternal: async (url) => {
       if (/^https:\/\//i.test(url)) await shell.openExternal(url)
+    },
+    toggleFullScreen: async () => {
+      if (!mainWindow) return false
+      mainWindow.setFullScreen(!mainWindow.isFullScreen())
+      return mainWindow.isFullScreen()
     }
   }
 }

@@ -63,6 +63,8 @@ export interface BookroomApi {
     info(): Promise<AppInfo>
     openDataFolder(): Promise<void>
     openExternal(url: string): Promise<void>
+    /** Toggle kiosk-style full screen; resolves to the new state. */
+    toggleFullScreen(): Promise<boolean>
   }
 }
 
@@ -73,7 +75,7 @@ export const API_SHAPE: { [K in keyof BookroomApi]: (keyof BookroomApi[K])[] } =
   lookup: ['isbn', 'author', 'recommend'],
   files: ['exportBackup', 'open'],
   settings: ['get', 'set'],
-  app: ['info', 'openDataFolder', 'openExternal']
+  app: ['info', 'openDataFolder', 'openExternal', 'toggleFullScreen']
 }
 
 export const channel = (group: string, method: string): string => `bookroom:${group}.${method}`
