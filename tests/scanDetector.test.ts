@@ -219,6 +219,41 @@ describe('ScanBurstDetector', () => {
       expect(d.flush(t + late + 600)).toBeNull()
     }
   })
+  it('handles an Enter right at the edges of the late window (140 ms and 460 ms)', () => {
+    for (const late of [140, 460]) {
+      const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+      const t = feed(d, '9780306406157', 0, [12])
+      expect(d.handleKey('Enter', t + late), `${late} ms`).toMatchObject({ type: 'scan', code: '9780306406157' })
+    }
+    // If the timeout already committed the scan, the 460 ms Enter is swallowed instead.
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '9780306406157', 0, [12])
+    expect(d.flush(t + 455)).toMatchObject({ type: 'scan', code: '9780306406157' })
+    expect(d.handleKey('Enter', t + 460)).toEqual({ type: 'swallow' })
+  })
+  it('keeps absolute keystroke numbers after the rolling buffer shifts', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    let t = feed(d, 'x'.repeat(90), 0, [5])
+    const isbnStart = feed(d, '9', t + 5, [5])
+    t = feed(d, '780306406157', isbnStart + 5, [5])
+    // 103 keystrokes: the buffer (96) has shifted, but the scan still starts at keystroke 90.
+    expect(d.handleKey('Enter', t + 5)).toMatchObject({ type: 'scan', code: '9780306406157', start: 90 })
+    expect(d.handleKey('1', t + 1000)).toMatchObject({ type: 'char', index: 103 })
+  })
+  it('splits a stored-scan dump longer than the buffer without losing the first codes', () => {
+    const isbns = ['9780306406157', '9780593168189', '9780735209992', '9780804429573', '9780593793626', '9780593795132', '9780593587881', '9780593587867', '9780593587904', '9780593587898']
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, isbns.join(''), 0, [4]) // 130 keystrokes, no Enters
+    const scan = d.flush(t + 600)
+    expect(scan).toMatchObject({ type: 'scan', start: 0 })
+    expect(scan?.codes).toEqual(isbns)
+  })
+  it('reports queued codes even when the rest of the dump ends in a stray partial code', () => {
+    const isbns = ['9780306406157', '9780593168189', '9780735209992', '9780804429573', '9780593793626', '9780593795132', '9780593587881', '9780593587867']
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, isbns.join('') + '97805', 0, [4]) // 109 keystrokes
+    expect(d.flush(t + 600)?.codes).toEqual(isbns)
+  })
   it('lets a late Enter through when the code is not a valid barcode', () => {
     const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
     const t = feed(d, '9780306406158', 0, [12])

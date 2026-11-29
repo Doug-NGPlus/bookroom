@@ -50,15 +50,15 @@ export const NEAR_MISS_EVENT = 'bookroom:scan-near-miss'
 export function installGlobalScanner(settings: ScannerSettings, onScan: (info: ScanEventInfo) => void): () => void {
   // Only real barcodes may use the stall / missing-Enter allowances, so typing is never mistaken for a scan.
   const detector = new ScanBurstDetector({ ...settings, isValid: (code) => parseBarcode(code).kind !== 'invalid' })
-  /** What the focused field looked like before each buffered keystroke. */
-  let snapshots: (FieldSnapshot | null)[] = []
+  /** What the focused field looked like before each keystroke, by absolute keystroke number. */
+  const snapshots = new Map<number, FieldSnapshot | null>()
   let idleTimer: ReturnType<typeof setTimeout> | undefined
 
   const finish = (scan: ScanDecision) => {
     clearTimeout(idleTimer)
-    const snapshot = snapshots[scan.start]
+    const snapshot = snapshots.get(scan.start)
     restore(snapshot)
-    snapshots = []
+    snapshots.clear()
     for (const code of scan.codes ?? [scan.code]) onScan({ code, averageGapMs: scan.averageGapMs, fromField: Boolean(snapshot) })
   }
 
@@ -75,8 +75,9 @@ export function installGlobalScanner(settings: ScannerSettings, onScan: (info: S
     if (decision.type === 'char') {
       const el = editableField(event.target)
       const snapshot = el ? { el, value: el.value, start: el.selectionStart, end: el.selectionEnd } : null
-      if (decision.index === 0) snapshots = []
-      snapshots[decision.index] = snapshot
+      snapshots.set(decision.index, snapshot)
+      // Keep only recent keystrokes (the detector's buffer never holds more than ~100).
+      for (const k of snapshots.keys()) if (k < decision.index - 256) snapshots.delete(k)
       clearTimeout(idleTimer)
       const wait = settings.suffix === 'none' ? settings.idleMs : (detector.options.suffixTimeoutMs ?? 450)
       idleTimer = setTimeout(() => {

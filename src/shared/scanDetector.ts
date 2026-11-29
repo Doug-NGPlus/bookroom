@@ -39,7 +39,7 @@ export type ScanDecision = {
   code: string
   /** Several codes that arrived back-to-back without a suffix (buffered scans). */
   codes?: string[]
-  /** Index in the rolling buffer where the code started (for restoring a text field). */
+  /** Absolute keystroke number where the (first) code started — matches `index` on char decisions. */
   start: number
   durationMs: number
   averageGapMs: number
@@ -48,7 +48,7 @@ export type ScanDecision = {
 }
 
 export type KeyDecision =
-  /** A printable character joined the buffer at `index`. */
+  /** A printable character arrived; `index` is its absolute keystroke number (stable across buffer shifts). */
   | { type: 'char'; burstLength: number; startsBurst: boolean; index: number }
   /** A suffix key completed a scan; the caller should swallow it. */
   | ScanDecision
@@ -73,6 +73,11 @@ function median(values: number[]): number {
 export class ScanBurstDetector {
   private chars: string[] = []
   private times: number[] = []
+  /** Absolute number of the next keystroke, and of chars[0]. */
+  private seq = 0
+  private base = 0
+  /** Complete codes moved out of a full buffer (long stored-scan dumps), waiting to be reported. */
+  private queued: { code: string; start: number }[] = []
   private committedAt = -Infinity
   private opts: Required<Omit<DetectorOptions, 'isValid'>> & { isValid?: (code: string) => boolean }
 
@@ -83,6 +88,7 @@ export class ScanBurstDetector {
   configure(options: Partial<DetectorOptions>): void {
     this.opts = { ...this.opts, ...options }
     this.reset()
+    this.queued = []
   }
 
   get options(): DetectorOptions {
@@ -93,9 +99,37 @@ export class ScanBurstDetector {
     return this.chars.join('')
   }
 
+  /** Forget the buffered keystrokes (queued complete codes are kept until reported). */
   reset(): void {
     this.chars = []
     this.times = []
+    this.base = this.seq
+  }
+
+  /**
+   * The buffer is full: before dropping anything, move a complete valid code at
+   * the front into the queue (a long stored-scan dump with no Enters).
+   */
+  private makeRoom(): void {
+    const valid = this.opts.isValid
+    if (valid) {
+      for (const size of [13, 12, 10]) {
+        const code = this.chars.slice(0, size).join('')
+        const gaps: number[] = []
+        for (let i = 1; i < size; i++) gaps.push(this.times[i] - this.times[i - 1])
+        const seg = { code, gaps, slow: gaps.filter((g) => g > this.opts.maxGapMs) }
+        if (valid(code) && (this.isClean(seg) || this.isTolerable(seg))) {
+          this.queued.push({ code, start: this.base })
+          this.chars.splice(0, size)
+          this.times.splice(0, size)
+          this.base += size
+          return
+        }
+      }
+    }
+    this.chars.shift()
+    this.times.shift()
+    this.base++
   }
 
   handleKey(key: string, time: number): KeyDecision {
@@ -105,13 +139,10 @@ export class ScanBurstDetector {
       const last = this.times[this.times.length - 1]
       const gap = last === undefined ? Infinity : time - last
       if (gap > this.opts.stallMs) this.reset()
-      if (this.chars.length >= MAX_BUFFER) {
-        this.chars.shift()
-        this.times.shift()
-      }
+      if (this.chars.length >= MAX_BUFFER) this.makeRoom()
       this.chars.push(key)
       this.times.push(time)
-      return { type: 'char', burstLength: this.chars.length, startsBurst: gap > this.opts.maxGapMs, index: this.chars.length - 1 }
+      return { type: 'char', burstLength: this.chars.length, startsBurst: gap > this.opts.maxGapMs, index: this.seq++ }
     }
 
     if (this.opts.suffix !== 'none' && key === this.opts.suffix) {
@@ -143,7 +174,7 @@ export class ScanBurstDetector {
    */
   flush(time: number): ScanDecision | null {
     const last = this.times[this.times.length - 1]
-    if (last === undefined) return null
+    if (last === undefined) return this.queued.length ? this.emitQueued() : null
     if (this.opts.suffix === 'none') {
       if (time - last < this.opts.idleMs) return null
       return this.complete(false)
@@ -173,15 +204,24 @@ export class ScanBurstDetector {
     )
   }
 
-  /** Split back-to-back codes (e.g. two ISBNs with no Enter between them). */
+  /**
+   * Split back-to-back codes (stored scans with no Enter between them). Takes
+   * every complete valid code from the front; a trailing fragment shorter than
+   * one code (a scan cut off mid-way) is dropped.
+   */
   private splitCodes(code: string): string[] | null {
     const valid = this.opts.isValid
     if (!valid) return null
     const digits = code.replace(/[^0-9Xx]/g, '')
     for (const size of [13, 12, 10]) {
-      if (digits.length < size * 2 || digits.length % size) continue
-      const parts = digits.match(new RegExp(`.{${size}}`, 'g')) ?? []
-      if (parts.every((p) => valid(p))) return parts
+      const parts: string[] = []
+      let i = 0
+      while (i + size <= digits.length && valid(digits.slice(i, i + size))) {
+        parts.push(digits.slice(i, i + size))
+        i += size
+      }
+      const rest = digits.length - i
+      if (parts.length && (rest === 0 ? parts.length >= 2 : rest < size)) return parts
     }
     return null
   }
@@ -197,11 +237,12 @@ export class ScanBurstDetector {
       if (valid ? valid(seg.code) && (clean || this.isTolerable(seg)) : clean) return this.decision(start, seg.code, seg.slow.length > 0)
       if (valid && (clean || this.isTolerable(seg))) {
         const codes = this.splitCodes(seg.code)
-        if (codes) return { ...this.decision(start, seg.code, seg.slow.length > 0), codes }
+        if (codes) return this.decision(start, seg.code, seg.slow.length > 0, codes)
       }
       if (clean && !fallback) fallback = { start, code: seg.code }
     }
     if (requireValid || !fallback) {
+      if (this.queued.length) return this.emitQueued()
       if (!requireValid) this.reset()
       return null
     }
@@ -209,16 +250,28 @@ export class ScanBurstDetector {
     return this.decision(fallback.start, fallback.code, false)
   }
 
-  private decision(start: number, code: string, joined: boolean): ScanDecision {
+  private decision(start: number, code: string, joined: boolean, codes?: string[]): ScanDecision {
     const durationMs = this.times[this.times.length - 1] - this.times[start]
+    const all = [...this.queued.map((q) => q.code), ...(codes ?? [code])]
     const result: ScanDecision = {
       type: 'scan',
-      code,
-      start,
+      code: all[0],
+      ...(all.length > 1 ? { codes: all } : {}),
+      start: this.queued.length ? this.queued[0].start : this.base + start,
       durationMs,
-      averageGapMs: code.length > 1 ? durationMs / (this.times.length - start - 1) : 0,
+      averageGapMs: code.length > 1 ? durationMs / Math.max(1, this.times.length - start - 1) : 0,
       ...(joined ? { joined } : {})
     }
+    this.queued = []
+    this.reset()
+    return result
+  }
+
+  /** Report codes that were queued from a full buffer when nothing else completes. */
+  private emitQueued(): ScanDecision {
+    const all = this.queued.map((q) => q.code)
+    const result: ScanDecision = { type: 'scan', code: all[0], ...(all.length > 1 ? { codes: all } : {}), start: this.queued[0].start, durationMs: 0, averageGapMs: 0 }
+    this.queued = []
     this.reset()
     return result
   }
