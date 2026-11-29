@@ -210,6 +210,20 @@ describe('ScanBurstDetector', () => {
     const t2 = feed(bad, '9780306406158', 0, [12])
     expect(bad.flush(t2 + 600)).toBeNull()
   })
+  it('still accepts a valid scan whose Enter arrives late (between the prompt window and the timeout)', () => {
+    for (const late of [160, 250, 400]) {
+      const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+      const t = feed(d, '9780306406157', 0, [12])
+      expect(d.handleKey('Enter', t + late), `${late} ms`).toMatchObject({ type: 'scan', code: '9780306406157' })
+      // Nothing left for the timeout to commit twice.
+      expect(d.flush(t + late + 600)).toBeNull()
+    }
+  })
+  it('lets a late Enter through when the code is not a valid barcode', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '9780306406158', 0, [12])
+    expect(d.handleKey('Enter', t + 250)).toEqual({ type: 'pass', nearMiss: true })
+  })
   it('splits stored scans that arrive back-to-back without Enter', () => {
     const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
     const t = feed(d, '97803064061579780593168189', 0, [6])

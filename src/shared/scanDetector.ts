@@ -122,7 +122,9 @@ export class ScanBurstDetector {
       }
       const last = this.times[this.times.length - 1]
       const prompt = last !== undefined && time - last <= Math.max(this.opts.maxGapMs * 3, 150)
-      const scan = prompt ? this.complete(false) : null
+      // A late Enter (e.g. after a wireless stall) still completes a valid barcode,
+      // just as the missing-Enter timeout would; only an invalid code falls through.
+      const scan = prompt ? this.complete(false) : this.opts.isValid ? this.complete(true) : null
       if (scan) return scan
       const nearMiss = this.looksLikeMissedScan()
       this.reset()
