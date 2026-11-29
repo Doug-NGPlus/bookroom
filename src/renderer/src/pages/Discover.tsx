@@ -164,6 +164,11 @@ function ForYou() {
           </span>
           {state?.message && !state.refreshing && <span className="msg">{state.message}</span>}
         </div>
+        {Boolean(state?.items.length) && (
+          <button type="button" className="plain big" onClick={() => app.showCovers({ mode: 'wall', collection: 'suggested' })}>
+            <Icon name="covers" size={20} /> Show as covers
+          </button>
+        )}
         <button type="button" className="btn big" disabled={state?.refreshing || !app.books.length} onClick={() => void refresh()}>
           {state?.refreshing ? <span className="spinner" aria-hidden="true" /> : <Icon name="refresh" size={20} />}
           {state?.refreshing ? 'Refreshing…' : hasPool ? 'Refresh suggestions' : 'Find suggestions online'}
@@ -323,6 +328,9 @@ function Checklists() {
               <b>{counts.owned}</b> owned · <b>{counts.wishlist}</b> on your wish list · <b>{counts.missing}</b> not in your library
             </p>
           </div>
+          <button type="button" className="plain touch" onClick={() => app.showCovers({ mode: 'wall', collection: 'missing', author: current })}>
+            <Icon name="covers" size={18} /> Show as covers
+          </button>
           <div className="segmented" role="radiogroup" aria-label="Show">
             {(
               [

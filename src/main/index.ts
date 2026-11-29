@@ -1,9 +1,10 @@
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, basename } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { API_SHAPE, channel, EVENT_CHANNEL, type BookroomApi } from '@shared/api'
 import type { LookupBook } from '@shared/types'
 import { LibraryDb } from './db'
+import { CoverService, type DecodedImage } from './covers'
 import { CachedHttp } from './http'
 import { SafeKeyStore } from './keys'
 import { LookupService, type FetchLike } from './lookup'
@@ -28,6 +29,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 let db: LibraryDb
 let lookup: LookupService
 let recs: RecommendationService
+let covers: CoverService
 let mainWindow: BrowserWindow | null = null
 
 function loadFixtures(): Record<string, LookupBook | null> | undefined {
@@ -53,6 +55,16 @@ function allowedCoverUrl(raw: string | null): URL | null {
 
 /** Serve cover images from SQLite, fetching and caching them on first view. */
 async function serveCover(request: Request): Promise<Response> {
+  const requested = new URL(request.url)
+  // bookroom-cover://book/<id>/<thumb|large> — a library cover cached on disk.
+  if (requested.hostname === 'book') {
+    const [, id, size] = requested.pathname.split('/')
+    if (size !== 'thumb' && size !== 'large') return new Response(null, { status: 400 })
+    const bytes = covers.readFile(decodeURIComponent(id || ''), size)
+    return bytes
+      ? new Response(new Uint8Array(bytes), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=31536000, immutable' } })
+      : new Response(null, { status: 404 })
+  }
   const target = allowedCoverUrl(new URL(request.url).searchParams.get('u'))
   if (!target) return new Response(null, { status: 400 })
   const key = target.href
@@ -92,11 +104,11 @@ function backupName(): string {
 const api: BookroomApi = {
   library: {
     snapshot: async () => db.snapshot(),
-    commit: async (books, locations) => db.commit(books, locations),
-    place: async (book, point, choice) => db.place(book, point, choice),
-    update: async (id, patch) => db.update(id, patch),
+    commit: async (books, locations) => afterChange(db.commit(books, locations)),
+    place: async (book, point, choice) => afterChange(db.place(book, point, choice)),
+    update: async (id, patch) => afterChange(db.update(id, patch)),
     remove: async (id) => db.remove(id),
-    undo: async (token) => db.undo(token)
+    undo: async (token) => afterChange(db.undo(token))
   },
   shelves: {
     add: async (point) => db.addShelf(point),
@@ -134,6 +146,38 @@ const api: BookroomApi = {
       notify()
     },
     bibliography: async (author) => recs.bibliography(String(author || '').slice(0, 200))
+  },
+  covers: {
+    status: async () => covers.status(),
+    findMissing: async () => covers.start(),
+    choices: async (bookId) => {
+      const book = db.getBook(String(bookId))
+      return book ? covers.choices(book) : []
+    },
+    useUrl: async (bookId, url) => {
+      const book = db.getBook(String(bookId))
+      if (!book) throw new Error('That book is no longer in your library.')
+      await covers.useUrl(book, String(url))
+      notifyCovers()
+    },
+    usePhoto: async (bookId) => {
+      const book = db.getBook(String(bookId))
+      if (!book) throw new Error('That book is no longer in your library.')
+      const result = await dialog.showOpenDialog(mainWindow!, {
+        title: `Choose a photo for “${book.title}”`,
+        properties: ['openFile'],
+        filters: [{ name: 'Pictures', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'] }]
+      })
+      if (result.canceled || !result.filePaths[0]) return false
+      covers.usePhoto(book, result.filePaths[0])
+      notifyCovers()
+      return true
+    },
+    reset: async (bookId) => {
+      covers.reset(String(bookId))
+      covers.kick(500)
+      notifyCovers()
+    }
   },
   files: {
     exportBackup: async () => {
@@ -184,6 +228,27 @@ const api: BookroomApi = {
       mainWindow.setFullScreen(!mainWindow.isFullScreen())
       return mainWindow.isFullScreen()
     }
+  }
+}
+
+/** Library writes may need new covers: look for them shortly after. */
+function afterChange<T>(result: T): T {
+  covers.kick()
+  return result
+}
+
+function notifyCovers(): void {
+  mainWindow?.webContents.send(EVENT_CHANNEL, { type: 'covers-progress', progress: covers.status() })
+}
+
+function decodeImage(bytes: Buffer): DecodedImage | null {
+  const image = nativeImage.createFromBuffer(bytes)
+  if (image.isEmpty()) return null
+  const { width, height } = image.getSize()
+  return {
+    width,
+    height,
+    jpeg: (max, quality) => (width > max ? image.resize({ width: max, quality: 'best' }) : image).toJPEG(quality)
   }
 }
 
@@ -276,6 +341,15 @@ app.whenReady().then(() => {
 
   const http = new CachedHttp({ fetch: net.fetch as unknown as FetchLike, cache: db, offline: process.env.BOOKROOM_OFFLINE === '1' })
   recs = new RecommendationService(db, http, new SafeKeyStore(db), notify)
+  covers = new CoverService({
+    db,
+    dir: join(app.getPath('userData'), 'covers'),
+    fetch: (url, init) => net.fetch(url, init),
+    decode: decodeImage,
+    emit: (progress) => mainWindow?.webContents.send(EVENT_CHANNEL, { type: 'covers-progress', progress }),
+    isOnline: () => process.env.BOOKROOM_OFFLINE !== '1' && net.isOnline()
+  })
+  if (process.env.BOOKROOM_OFFLINE !== '1') covers.kick(8000)
   // Refresh suggestions in the background when they are more than a day old.
   if (!process.env.BOOKROOM_LOOKUP_FIXTURES) {
     setTimeout(() => recs.isStale() && void recs.refresh(), 20_000)

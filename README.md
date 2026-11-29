@@ -7,6 +7,14 @@ Bookroom is a Windows desktop app (Electron + React + TypeScript). Everything st
 ## Features
 
 - **My collection, Wish list, All records**: search by title, author, ISBN, subject or shelf. Sort and filter, in a grid or list view.
+- **Covers — a cover browser** (sidebar → *Covers*, or *Show as covers* on the Library, Shelves, Discover and author-checklist pages):
+  - **Cover wall:** big covers in their real proportions with soft shadows. Choose S, M or L size (pinch or Ctrl+scroll also works) and show or hide titles. Only the covers on screen are drawn, so even large libraries scroll smoothly.
+  - **On shelves:** covers stand on wooden shelves, grouped in your own section and shelf order.
+  - **Carousel:** a big centred cover with its neighbours turned away in 3D. Swipe, use the arrow keys, or tap Previous / Next.
+  - **Detail view:** tap any cover to see a big cover, reading status, rating, where it's shelved, store and Goodreads links, and "More by this author". Swipe or use the arrow keys to move to the next book.
+  - **Filters:** owned, wish list, all, books missing from an author, or suggestions; plus shelf, author, reading status, subject, sort and search. Books you don't own appear faded with a dashed gold outline and a one-tap **Wish list** button.
+  - **Covers download themselves:** Bookroom uses large Open Library covers, or high-zoom Google Books images, and rejects blank placeholder images. It saves a small and a large copy of each cover on this PC, so the wall works offline. A background job finds missing covers for the whole library, a few per second, shows its progress, and carries on where it stopped after a restart.
+  - **Choose a different cover** (from other editions) or **Use my own photo** for any book. Books with no cover anywhere get a cloth-bound cover with the title and author stamped in gold, so the wall never has gaps.
 - **Shelves & sections**: name rooms and bookcases, put shelves in bookcase order, and rename or remove them. A "No location yet" view lists owned books that aren't on a shelf. *Scan this shelf* starts scanning straight onto a shelf.
 - **Touch-first batch scanning.**
   - The current shelf is sticky: every scan is filed there automatically, with no tapping per book.
@@ -76,6 +84,8 @@ SMOKE_EXE=release/win-unpacked/Bookroom.exe node scripts/smoke.mjs   # same, aga
 ```
 
 The smoke test uses a throwaway data folder (`BOOKROOM_USER_DATA`), canned lookups (`BOOKROOM_LOOKUP_FIXTURES`) and offline mode (`BOOKROOM_OFFLINE=1`), so it never touches your library or the network. Set `SMOKE_SHOTS=<folder>` to keep its screenshots.
+
+`node scripts/cover-showcase.mjs <folder>` (after `npm run build`, needs the internet) seeds a 260-book library from Open Library and screenshots the cover wall, shelf mode, carousel and viewer.
 
 `npm run icons` regenerates `build/icon.png` from the lion crest.
 

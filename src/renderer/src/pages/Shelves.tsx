@@ -110,6 +110,9 @@ export function ShelvesPage() {
   const header = (
     <div className="section-title">
       <h1>Shelves &amp; sections</h1>
+      <button type="button" className="plain small" onClick={() => app.showCovers({ mode: 'shelves', collection: 'owned' })}>
+        <Icon name="covers" size={16} /> Show as covers
+      </button>
       <button type="button" className="plain small" onClick={() => openRename({ kind: 'new-section' })}>
         <Icon name="plus" size={16} /> New section
       </button>

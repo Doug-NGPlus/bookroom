@@ -72,6 +72,8 @@ export interface KnownShelf extends ShelfPoint {
 export interface LibrarySnapshot {
   books: SavedBook[]
   shelves: KnownShelf[]
+  /** Covers cached on disk, by book id: version (for cache-busting) and pixel size. */
+  covers: Record<string, { v: number; w: number; h: number }>
 }
 
 export interface MergeResult {

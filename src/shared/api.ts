@@ -55,7 +55,21 @@ export interface RecsState {
   librarySize: number
 }
 
-export type AppEvent = { type: 'recs-updated' }
+export interface CoverProgress {
+  running: boolean
+  total: number
+  done: number
+  found: number
+  missing: number
+  message: string
+}
+
+export interface CoverChoice {
+  url: string
+  label: string
+}
+
+export type AppEvent = { type: 'recs-updated' } | { type: 'covers-progress'; progress: CoverProgress }
 
 export interface OpenedFile {
   name: string
@@ -95,6 +109,16 @@ export interface BookroomApi {
     setKey(name: 'nyt' | 'anthropic', value: string | null): Promise<void>
     bibliography(author: string): Promise<{ items: Candidate[]; offline: boolean; error?: string }>
   }
+  covers: {
+    status(): Promise<CoverProgress>
+    /** Start the background "find missing covers" job. */
+    findMissing(): Promise<void>
+    choices(bookId: string): Promise<CoverChoice[]>
+    useUrl(bookId: string, url: string): Promise<void>
+    /** Pick a photo file for the book's cover. Resolves false if cancelled. */
+    usePhoto(bookId: string): Promise<boolean>
+    reset(bookId: string): Promise<void>
+  }
   files: {
     exportBackup(): Promise<{ saved: boolean; path?: string; count?: number }>
     open(kind: 'goodreads' | 'backup'): Promise<OpenedFile | null>
@@ -118,6 +142,7 @@ export const API_SHAPE: { [K in keyof BookroomApi]: (keyof BookroomApi[K])[] } =
   shelves: ['add', 'renameSection', 'renameShelf', 'moveSection', 'moveShelf', 'remove'],
   lookup: ['isbn', 'author', 'recommend'],
   recs: ['state', 'refresh', 'hide', 'unhide', 'setSourceEnabled', 'setKey', 'bibliography'],
+  covers: ['status', 'findMissing', 'choices', 'useUrl', 'usePhoto', 'reset'],
   files: ['exportBackup', 'open'],
   settings: ['get', 'set'],
   app: ['info', 'openDataFolder', 'openExternal', 'toggleFullScreen']

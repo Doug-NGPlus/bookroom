@@ -89,6 +89,11 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
       <div className="section-title">
         <h1>{title}</h1>
         <span className="count">{base.length}</span>
+        {base.length > 0 && (
+          <button type="button" className="plain touch" onClick={() => app.showCovers({ mode: 'wall', collection: page })}>
+            <Icon name="covers" size={18} /> Show as covers
+          </button>
+        )}
         <TitleFlourish />
       </div>
       {page === 'all' && <p className="muted">Everything in your catalog — owned books, wish list and reading history.</p>}

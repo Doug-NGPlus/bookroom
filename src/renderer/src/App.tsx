@@ -5,6 +5,7 @@ import { AddBookDialog, BookDetailDialog } from './components/BookDetail'
 import { Icon, type IconName } from './components/Icon'
 import { Filigree } from './components/Ornaments'
 import { EmbossedLion, LionMedallion } from './decor'
+import { CoversPage } from './pages/Covers'
 import { DiscoverPage } from './pages/Discover'
 import { LibraryPage } from './pages/Library'
 import { ScanPage } from './pages/Scan'
@@ -18,6 +19,7 @@ import { AppProvider, useApp, type Page } from './store'
 
 const NAV: { id: Page; label: string; icon: IconName }[] = [
   { id: 'owned', label: 'My collection', icon: 'owned' },
+  { id: 'covers', label: 'Covers', icon: 'covers' },
   { id: 'shelves', label: 'Shelves & sections', icon: 'shelves' },
   { id: 'wishlist', label: 'Wish list', icon: 'wishlist' },
   { id: 'all', label: 'All records', icon: 'all' },
@@ -245,6 +247,8 @@ function Shell() {
           <div id="view" key={app.page}>
             {app.page === 'owned' || app.page === 'wishlist' || app.page === 'all' ? (
               <LibraryPage page={app.page} />
+            ) : app.page === 'covers' ? (
+              <CoversPage />
             ) : app.page === 'shelves' ? (
               <ShelvesPage />
             ) : app.page === 'discover' ? (

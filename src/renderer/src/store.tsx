@@ -1,9 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { DEFAULT_SCANNER_SETTINGS, type KnownShelf, type SavedBook, type ScannerSettings, type ShelfPoint } from '@shared/types'
+import type { CoverProgress } from '@shared/api'
+import { DEFAULT_SCANNER_SETTINGS, type KnownShelf, type LibrarySnapshot, type SavedBook, type ScannerSettings, type ShelfPoint } from '@shared/types'
 import { api, errorMessage } from './lib/api'
 import { setSoundEnabled } from './lib/sound'
 
-export type Page = 'owned' | 'shelves' | 'wishlist' | 'all' | 'discover' | 'scan' | 'transfer' | 'settings'
+export type Page = 'owned' | 'covers' | 'shelves' | 'wishlist' | 'all' | 'discover' | 'scan' | 'transfer' | 'settings'
+
+/** How the cover browser should open when another page sends the reader there. */
+export interface CoversPreset {
+  mode?: 'wall' | 'shelves' | 'carousel'
+  collection?: 'owned' | 'wishlist' | 'all' | 'missing' | 'suggested'
+  author?: string
+}
 
 export interface Toast {
   id: number
@@ -21,6 +29,10 @@ export interface ShelfFocus {
 interface AppState {
   books: SavedBook[]
   shelves: KnownShelf[]
+  covers: LibrarySnapshot['covers']
+  coverProgress: CoverProgress | null
+  coversPreset: CoversPreset | null
+  showCovers(preset: CoversPreset): void
   loaded: boolean
   loadError: string
   refresh(): Promise<void>
@@ -48,6 +60,9 @@ const AppContext = createContext<AppState | null>(null)
 export function AppProvider({ children }: { children: ReactNode }) {
   const [books, setBooks] = useState<SavedBook[]>([])
   const [shelves, setShelves] = useState<KnownShelf[]>([])
+  const [covers, setCovers] = useState<LibrarySnapshot['covers']>({})
+  const [coverProgress, setCoverProgress] = useState<CoverProgress | null>(null)
+  const [coversPreset, setCoversPreset] = useState<CoversPreset | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [page, setPage] = useState<Page>('owned')
@@ -64,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const snapshot = await api.library.snapshot()
       setBooks(snapshot.books)
       setShelves(snapshot.shelves)
+      setCovers(snapshot.covers ?? {})
       setLoadError('')
     } catch (error) {
       setLoadError(errorMessage(error, 'Bookroom could not open your library database.'))
@@ -82,6 +98,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => setSoundEnabled(scanner.sound), [scanner.sound])
 
+  // Pick up new covers as the background job finds them (at most every 1.5 s).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    void api.covers.status().then(setCoverProgress)
+    const off = window.bookroom.events.on((e) => {
+      if (e.type !== 'covers-progress') return
+      setCoverProgress(e.progress)
+      if (!timer)
+        timer = setTimeout(() => {
+          timer = undefined
+          void refresh()
+        }, 1500)
+    })
+    return () => {
+      off()
+      clearTimeout(timer)
+    }
+  }, [refresh])
+
   const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [])
 
   const toast = useCallback(
@@ -97,6 +132,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPage(next)
     document.querySelector('.main')?.scrollTo({ top: 0 })
   }, [])
+
+  const showCovers = useCallback(
+    (preset: CoversPreset) => {
+      setCoversPreset(preset)
+      navigate('covers')
+    },
+    [navigate]
+  )
 
   const showShelf = useCallback(
     (point: ShelfFocus) => {
@@ -138,6 +181,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       books,
       shelves,
+      covers,
+      coverProgress,
+      coversPreset,
+      showCovers,
       loaded,
       loadError,
       refresh,
@@ -158,7 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAddBookOpen,
       mutate
     }),
-    [books, shelves, loaded, loadError, refresh, page, navigate, shelfFocus, showShelf, toasts, toast, dismissToast, scanner, updateScanner, activeShelf, setActiveShelf, openedBook, addBookOpen, mutate]
+    [books, shelves, covers, coverProgress, coversPreset, showCovers, loaded, loadError, refresh, page, navigate, shelfFocus, showShelf, toasts, toast, dismissToast, scanner, updateScanner, activeShelf, setActiveShelf, openedBook, addBookOpen, mutate]
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

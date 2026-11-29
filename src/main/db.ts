@@ -31,7 +31,7 @@ import type {
 } from '@shared/types'
 import { isStatus } from '@shared/records'
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 const MIGRATIONS: Record<number, string> = {
   1: `
@@ -61,7 +61,32 @@ const MIGRATIONS: Record<number, string> = {
   2: `
     CREATE TABLE hidden_recs (key TEXT PRIMARY KEY, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', hidden_at TEXT NOT NULL);
     CREATE TABLE secrets (name TEXT PRIMARY KEY, value BLOB NOT NULL);
+  `,
+  3: `
+    CREATE TABLE book_covers (
+      book_id TEXT PRIMARY KEY,
+      status TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT '',
+      cover_key TEXT NOT NULL DEFAULT '',
+      width INTEGER NOT NULL DEFAULT 0,
+      height INTEGER NOT NULL DEFAULT 0,
+      version INTEGER NOT NULL DEFAULT 0,
+      checked_at TEXT NOT NULL
+    );
   `
+}
+
+export interface BookCoverRow {
+  bookId: string
+  /** ok = cached on disk; missing = no cover found yet. */
+  status: 'ok' | 'missing'
+  /** Remote URL it came from, or 'photo' / 'chosen:<url>' when the reader picked it. */
+  source: string
+  coverKey: string
+  width: number
+  height: number
+  version: number
+  checkedAt: string
 }
 
 export interface HiddenRec {
@@ -438,7 +463,54 @@ export class LibraryDb {
   }
 
   snapshot(): LibrarySnapshot {
-    return { books: this.allBooks(), shelves: this.shelves() }
+    const covers: LibrarySnapshot['covers'] = {}
+    for (const c of this.coverRows()) if (c.status === 'ok') covers[c.bookId] = { v: c.version, w: c.width, h: c.height }
+    return { books: this.allBooks(), shelves: this.shelves(), covers }
+  }
+
+  /* ---------------------------------------------------------- covers */
+
+  coverRows(): BookCoverRow[] {
+    const rows = this.db.prepare('SELECT * FROM book_covers').all() as unknown as {
+      book_id: string
+      status: 'ok' | 'missing'
+      source: string
+      cover_key: string
+      width: number
+      height: number
+      version: number
+      checked_at: string
+    }[]
+    return rows.map((r) => ({
+      bookId: r.book_id,
+      status: r.status,
+      source: r.source,
+      coverKey: r.cover_key,
+      width: Number(r.width),
+      height: Number(r.height),
+      version: Number(r.version),
+      checkedAt: r.checked_at
+    }))
+  }
+
+  coverRow(bookId: string): BookCoverRow | null {
+    return this.coverRows().find((r) => r.bookId === bookId) ?? null
+  }
+
+  setCoverRow(row: Omit<BookCoverRow, 'version' | 'checkedAt'>): number {
+    const version = (this.coverRow(row.bookId)?.version ?? 0) + 1
+    this.db
+      .prepare(
+        `INSERT INTO book_covers (book_id, status, source, cover_key, width, height, version, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(book_id) DO UPDATE SET status = excluded.status, source = excluded.source, cover_key = excluded.cover_key,
+           width = excluded.width, height = excluded.height, version = excluded.version, checked_at = excluded.checked_at`
+      )
+      .run(row.bookId, row.status, row.source, row.coverKey, row.width, row.height, version, this.now().toISOString())
+    return version
+  }
+
+  deleteCoverRow(bookId: string): void {
+    this.db.prepare('DELETE FROM book_covers WHERE book_id = ?').run(bookId)
   }
 
   exportBackup(): BackupFile {
