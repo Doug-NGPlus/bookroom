@@ -230,7 +230,7 @@ export function ShelvesPage() {
                 <div className="shelf-heading">
                   <div>
                     <h2>{section.name}</h2>
-                    <p className="muted small">Drag-free ordering: use the arrows to match your bookcase, top to bottom.</p>
+                    <p className="muted small">Use the arrows to put shelves in the same order as your bookcase.</p>
                   </div>
                   <div className="actionrow">
                     <button type="button" className="minor" onClick={() => openRename({ kind: 'section', from: section.name }, section.name)}>

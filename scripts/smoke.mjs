@@ -4,6 +4,7 @@
  * with a keyboard-wedge scanner would. Screenshots go to SMOKE_SHOTS or a temp dir.
  *
  *   npm run smoke
+ *   SMOKE_EXE=release/win-unpacked/Bookroom.exe node scripts/smoke.mjs
  */
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -34,7 +35,9 @@ const env = { ...process.env, BOOKROOM_USER_DATA: join(work, 'data'), BOOKROOM_L
 delete env.ELECTRON_RUN_AS_NODE
 delete env.ELECTRON_RENDERER_URL
 
-const app = await electron.launch({ args: [root], cwd: root, env })
+// SMOKE_EXE=release/win-unpacked/Bookroom.exe tests the packaged build instead.
+const exe = process.env.SMOKE_EXE
+const app = await electron.launch(exe ? { executablePath: exe, args: [], env } : { args: [root], cwd: root, env })
 const page = await app.firstWindow()
 page.on('pageerror', (e) => check('no renderer exceptions', false, e.message))
 const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`) })

@@ -183,7 +183,10 @@ export function describePriceAddOn(addOn: string | undefined): string {
   return symbol ? `${symbol}${amount.toFixed(2)}` : ''
 }
 
-/** Insert hyphens for readability without claiming registration-group accuracy. */
+/**
+ * ISBNs are shown as plain digits: correct hyphenation needs the ISBN agency's
+ * range tables, and plain digits match what is printed under the barcode.
+ */
 export function displayIsbn(isbn13: string): string {
-  return /^\d{13}$/.test(isbn13) ? `${isbn13.slice(0, 3)}-${isbn13.slice(3, 12)}-${isbn13.slice(12)}` : isbn13
+  return isbn13
 }

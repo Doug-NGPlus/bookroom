@@ -80,6 +80,7 @@ export function ScanQueueProvider({ children }: { children: ReactNode }) {
   const ref = useRef<ScanItem[]>([])
   const serial = useRef(0)
   const restored = useRef(false)
+  const lookupRef = useRef<((id: number) => Promise<void>) | null>(null)
   const appRef = useRef(app)
   useEffect(() => {
     appRef.current = app
@@ -204,6 +205,12 @@ export function ScanQueueProvider({ children }: { children: ReactNode }) {
       } else if (result.status === 'offline') {
         patch(id, { state: 'offline', message: 'You’re offline. Bookroom will look this up when you reconnect — or enter it now.' })
         playCue('review')
+      } else if (result.retryAfterMs) {
+        // Book services are rate-limiting: wait, then try again automatically.
+        patch(id, { state: 'offline', message: 'The book catalogs are busy. Bookroom will try again shortly — or enter the details now.' })
+        setTimeout(() => {
+          if (get(id)?.state === 'offline') void lookupRef.current?.(id)
+        }, result.retryAfterMs + 1000)
       } else {
         patch(id, { state: 'needs-details', message: `${result.message} You can enter the details yourself.` })
         playCue('review')
@@ -211,6 +218,10 @@ export function ScanQueueProvider({ children }: { children: ReactNode }) {
     },
     [patch, save]
   )
+
+  useEffect(() => {
+    lookupRef.current = lookup
+  }, [lookup])
 
   /* ------------------------------------------------------- scanning */
 

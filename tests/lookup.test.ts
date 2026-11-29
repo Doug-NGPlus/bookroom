@@ -171,3 +171,26 @@ describe('LookupService.author', () => {
     expect(result.books[0]).toMatchObject({ title: 'Spy', coverId: 12, workKey: '/works/OL1W' })
   })
 })
+
+describe('cleanTitle', async () => {
+  const { cleanTitle } = await import('../src/main/lookup')
+  it('drops novel tags and fixes spacing', () => {
+    expect(cleanTitle('Spy : a novel')).toBe('Spy')
+    expect(cleanTitle('Palazzo (A Novel)')).toBe('Palazzo')
+  })
+  it('title-cases sentence-case titles but leaves proper ones alone', () => {
+    expect(cleanTitle('The apartment: a novel')).toBe('The Apartment')
+    expect(cleanTitle('The girl you left behind')).toBe('The Girl You Left Behind')
+    expect(cleanTitle('The art of war')).toBe('The Art of War')
+    expect(cleanTitle('Summer of ’69')).toBe('Summer of ’69')
+    expect(cleanTitle('iPhone for Seniors')).toBe('iPhone for Seniors')
+  })
+})
+
+describe('rate limiting', () => {
+  it('reports retryAfterMs when both services are limiting', async () => {
+    const fetch = fakeFetch(() => respond({}, 429))
+    const result = await service(fetch).isbn(ISBN)
+    expect(result.status === 'error' && result.retryAfterMs).toBeGreaterThan(0)
+  })
+})

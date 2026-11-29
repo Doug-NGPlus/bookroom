@@ -18,6 +18,16 @@ export default tseslint.config(
     languageOptions: { globals: globals.node }
   },
   {
+    // Playwright evaluate() callbacks run in the page.
+    files: ['scripts/**/*.{mjs,cjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } }
+  },
+  {
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
+  {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }]
     }

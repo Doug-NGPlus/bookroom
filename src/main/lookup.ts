@@ -79,6 +79,32 @@ export function authorName(value: unknown): string {
   return parts.length === 2 && !/^(?:jr\.?|sr\.?|ii|iii|iv)$/i.test(parts[1]) ? `${parts[1]} ${parts[0]}` : name
 }
 
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'nor', 'of', 'on', 'or', 'the', 'to', 'up', 'via', 'with', 'from', 'into'])
+
+/**
+ * Tidy catalog titles: drop "a novel" tags, fix " :" spacing, and title-case
+ * Open Library's sentence-case titles ("The apartment" → "The Apartment").
+ */
+export function cleanTitle(raw: string): string {
+  let title = String(raw || '')
+    .replace(/\s+:/g, ':')
+    .replace(/\s*[:(]\s*(?:a novel|a memoir|a thriller|large print(?: edition)?)\)?\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const words = title.split(' ')
+  const later = words.slice(1).filter((w) => /^\p{L}{3,}/u.test(w))
+  if (later.length && later.every((w) => w === w.toLowerCase())) {
+    title = words
+      .map((w, i) => {
+        const after = i > 0 && /[:—-]$/.test(words[i - 1])
+        if (i > 0 && !after && SMALL_WORDS.has(w.toLowerCase())) return w.toLowerCase()
+        return w.replace(/^(\p{Ll})/u, (c) => c.toUpperCase())
+      })
+      .join(' ')
+  }
+  return title
+}
+
 const yearOf = (value: unknown) => (String(value || '').match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/) || [''])[0]
 
 export function subjectList(values: unknown[] | undefined): string[] {
@@ -100,7 +126,7 @@ function mapDoc(doc: OlDoc | undefined): LookupBook | null {
   const names = Array.isArray(doc.author_name) ? doc.author_name.filter((v) => typeof v === 'string') : []
   const work = String(doc.key || '').match(/(?:^|\/)(OL\d+W)$/)
   return {
-    title: doc.title,
+    title: cleanTitle(doc.title),
     author: names.join('; '),
     workKey: work ? `/works/${work[1]}` : '',
     subjects: subjectList(Array.isArray(doc.subject) ? doc.subject.slice(0, 40) : []).slice(0, 24),
@@ -126,7 +152,7 @@ export class LookupService {
       const slot = this.queue.then(async () => {
         const wait = Math.max(0, this.nextStart - this.now())
         if (wait) await new Promise((r) => setTimeout(r, wait))
-        this.nextStart = this.now() + (this.opts.spacingMs ?? 350)
+        this.nextStart = this.now() + (this.opts.spacingMs ?? 1000)
       })
       this.queue = slot.catch(() => {})
       await slot
@@ -223,7 +249,10 @@ export class LookupService {
     }
     if (hit?.data) return { status: 'found', book: hit.data, source: 'cache' }
     if (failure) {
-      return failure.offline ? { status: 'offline', message: failure.message } : { status: 'error', message: failure.message }
+      if (failure.offline) return { status: 'offline', message: failure.message }
+      return failure.status === 429
+        ? { status: 'error', message: failure.message, retryAfterMs: Math.max(5_000, this.retryAfter - this.now()) }
+        : { status: 'error', message: failure.message }
     }
     this.opts.cache.setCached(key, null, this.now())
     return { status: 'not-found' }
@@ -240,7 +269,7 @@ export class LookupService {
       const work = String(row.works?.[0]?.key || '').match(/(?:^|\/)(OL\d+W)$/)
       const title = row.subtitle && !/large print/i.test(row.subtitle) ? `${row.title}: ${row.subtitle}` : row.title
       return {
-        title,
+        title: cleanTitle(title),
         author: names.join('; '),
         isbn,
         subjects: subjectList((row.subjects || []).map((s) => s.name)).slice(0, 24),
@@ -271,7 +300,7 @@ export class LookupService {
     if (!info?.title) return null
     const image = info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || ''
     return {
-      title: info.subtitle ? `${info.title}: ${info.subtitle}` : info.title,
+      title: cleanTitle(info.subtitle ? `${info.title}: ${info.subtitle}` : info.title),
       author: (info.authors || []).join('; '),
       isbn,
       subjects: subjectList(info.categories).slice(0, 12),

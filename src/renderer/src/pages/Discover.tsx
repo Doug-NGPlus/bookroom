@@ -6,14 +6,6 @@ import { Icon } from '../components/Icon'
 import { api, errorMessage } from '../lib/api'
 import { useApp } from '../store'
 
-const LABELS: Record<string, string> = {
-  owned: 'Owned',
-  read: 'Read',
-  reading: 'Reading',
-  wishlist: 'On your wish list',
-  other: 'In your catalog'
-}
-
 export function DiscoverPage() {
   const [tab, setTab] = useState<'for-you' | 'author'>('for-you')
   return (
@@ -122,7 +114,7 @@ function ByAuthor() {
     ])
     return combined.map((b) => {
       const saved = findIn(owned, b)
-      return { ...b, title: b.title || '', author: b.author || '', status: saved?.status, reason: saved ? LABELS[saved.status ?? 'other'] : 'Not in your catalog' } as Suggestion & { status?: string }
+      return { ...b, title: b.title || '', author: b.author || '', status: saved?.status, reason: saved ? '' : 'Not in your catalog yet' } as Suggestion & { status?: string }
     })
   }, [books, remote, needle, owned])
   const visible = hideOwned ? tagged.filter((b) => b.status !== 'owned') : tagged

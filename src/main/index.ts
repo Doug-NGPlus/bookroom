@@ -182,7 +182,8 @@ function createWindow(): void {
     title: 'Bookroom',
     backgroundColor: '#f7f5ee',
     autoHideMenuBar: true,
-    icon: join(__dirname, '../../build/icon.png'),
+    // Packaged builds use the icon embedded in the .exe.
+    icon: app.isPackaged ? undefined : join(__dirname, '../../build/icon.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

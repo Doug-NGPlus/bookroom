@@ -107,7 +107,7 @@ function ScanPopup() {
   }, [q.rejection]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const item = q.items.find((i) => i.id === visibleId)
-  const show = app.page !== 'scan' && (item || rejectAt)
+  const show = app.page !== 'scan' && Boolean(item || rejectAt)
   useEffect(() => {
     clearTimeout(timer.current)
     if (!show) return

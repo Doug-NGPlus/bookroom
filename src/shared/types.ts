@@ -105,7 +105,7 @@ export type LookupResult =
   | { status: 'found'; book: LookupBook; source: 'openlibrary' | 'google' | 'cache' }
   | { status: 'not-found' }
   | { status: 'offline'; message: string }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; retryAfterMs?: number }
 
 export type ScanSuffix = 'Enter' | 'Tab' | 'none'
 
@@ -128,7 +128,7 @@ export interface ScannerSettings {
 
 export const DEFAULT_SCANNER_SETTINGS: ScannerSettings = {
   enabled: true,
-  maxGapMs: 45,
+  maxGapMs: 50,
   minLength: 8,
   suffix: 'Enter',
   idleMs: 120,

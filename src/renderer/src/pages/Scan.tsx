@@ -125,7 +125,7 @@ function ScanItemRow({ item, onDetails }: { item: ScanItem; onDetails(item: Scan
         {item.book?.author && <div className="by">{item.book.author}</div>}
         <div className="scanitem-msg">
           {item.message}
-          {item.price && <span className="muted"> · cover price {item.price}</span>}
+          {item.price && <span className="muted"> Cover price {item.price}.</span>}
         </div>
         <div className="scanitem-actions">
           {canEdit && (

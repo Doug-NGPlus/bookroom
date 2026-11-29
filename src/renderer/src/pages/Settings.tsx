@@ -150,7 +150,7 @@ export function SettingsPage() {
             <label className="field">
               Key sent after each code
               <select value={s.suffix} onChange={(e) => app.updateScanner({ suffix: e.target.value as ScanSuffix })}>
-                <option value="Enter">Enter (most scanners)</option>
+                <option value="Enter">Enter (usual)</option>
                 <option value="Tab">Tab</option>
                 <option value="none">None</option>
               </select>
