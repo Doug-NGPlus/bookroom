@@ -118,6 +118,46 @@ describe('ScanBurstDetector', () => {
     const result = typeText(d, '9780306406157', 0, 10)
     expect(result.type === 'scan' && result.averageGapMs).toBe(10)
   })
+  it('re-joins a scan split by a brief stall when the joined code is a valid barcode', () => {
+    const isValid = (code: string) => /^97[89]\d{10}$/.test(code)
+    const d = new ScanBurstDetector({ ...base, isValid })
+    d.handleKey('9', 0)
+    d.handleKey('7', 6)
+    // The PC stalls for 120 ms, then the rest of the burst arrives.
+    let t = 126
+    for (const ch of '80306406157') {
+      d.handleKey(ch, t)
+      t += 6
+    }
+    expect(d.handleKey('Enter', t)).toMatchObject({ type: 'scan', code: '9780306406157', joined: true })
+  })
+  it('does not join when the result is not a valid barcode or the pause was long', () => {
+    const isValid = (code: string) => /^97[89]\d{10}$/.test(code)
+    const d = new ScanBurstDetector({ ...base, isValid })
+    // A person typed "12", then much later a scanner sends a full ISBN: only the ISBN counts.
+    d.handleKey('1', 0)
+    d.handleKey('2', 5)
+    let t = 2000
+    for (const ch of '9780306406157') {
+      d.handleKey(ch, t)
+      t += 6
+    }
+    expect(d.handleKey('Enter', t)).toMatchObject({ type: 'scan', code: '9780306406157' })
+    // Head + fast tail whose join is not a valid barcode: not joined (the tail is reported alone).
+    d.handleKey('9', 5000)
+    d.handleKey('7', 5006)
+    t = 5150
+    for (const ch of '12345678') {
+      d.handleKey(ch, t)
+      t += 6
+    }
+    expect(d.handleKey('Enter', t)).toMatchObject({ type: 'scan', code: '12345678' })
+  })
+  it('still reports an unjoinable fast burst so a misread can be explained', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: () => false })
+    expect(typeText(d, '9780306406158', 0, 5)).toMatchObject({ type: 'scan', code: '9780306406158' })
+  })
+
   it('applies new settings via configure()', () => {
     const d = new ScanBurstDetector(base)
     d.configure({ maxGapMs: 100 })

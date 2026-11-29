@@ -4,6 +4,7 @@
  * scan, we swallow its suffix key and restore any text field the digits were
  * typed into, then hand the code to `onScan`.
  */
+import { parseBarcode } from '@shared/isbn'
 import { ScanBurstDetector } from '@shared/scanDetector'
 import type { ScannerSettings } from '@shared/types'
 
@@ -44,14 +45,19 @@ export interface ScanEventInfo {
 }
 
 export function installGlobalScanner(settings: ScannerSettings, onScan: (info: ScanEventInfo) => void): () => void {
-  const detector = new ScanBurstDetector(settings)
+  // Only real barcodes may be re-joined after a stall, so typing is never mistaken for a scan.
+  const detector = new ScanBurstDetector({ ...settings, isValid: (code) => parseBarcode(code).kind !== 'invalid' })
   let snapshot: FieldSnapshot | null = null
+  let previousSnapshot: FieldSnapshot | null = null
   let idleTimer: ReturnType<typeof setTimeout> | undefined
 
-  const finish = (code: string, averageGapMs: number) => {
-    const fromField = Boolean(snapshot)
-    restore(snapshot)
+  const finish = (code: string, averageGapMs: number, joined = false) => {
+    // A re-joined scan started in the earlier burst, so restore the field from there.
+    const from = joined && previousSnapshot ? previousSnapshot : snapshot
+    const fromField = Boolean(from)
+    restore(from)
     snapshot = null
+    previousSnapshot = null
     onScan({ code, averageGapMs, fromField })
   }
 
@@ -67,6 +73,7 @@ export function installGlobalScanner(settings: ScannerSettings, onScan: (info: S
     const decision = detector.handleKey(event.key, event.timeStamp)
     if (decision.type === 'char') {
       if (decision.startsBurst) {
+        previousSnapshot = snapshot
         const el = editableField(event.target)
         snapshot = el ? { el, value: el.value, start: el.selectionStart, end: el.selectionEnd } : null
       }
@@ -74,13 +81,13 @@ export function installGlobalScanner(settings: ScannerSettings, onScan: (info: S
         clearTimeout(idleTimer)
         idleTimer = setTimeout(() => {
           const scan = detector.flush(performance.now())
-          if (scan) finish(scan.code, scan.averageGapMs)
+          if (scan) finish(scan.code, scan.averageGapMs, scan.joined)
         }, settings.idleMs + 5)
       }
     } else if (decision.type === 'scan') {
       event.preventDefault()
       event.stopImmediatePropagation()
-      finish(decision.code, decision.averageGapMs)
+      finish(decision.code, decision.averageGapMs, decision.joined)
     }
   }
 
