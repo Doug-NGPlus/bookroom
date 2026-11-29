@@ -842,3 +842,14 @@ dialog:has(.viewer) { width: min(1180px, calc(100vw - 40px)); }
 .author-pick { width: 100%; height: 100%; }
 .author-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .counting { font-style: italic; opacity: 0.8; }
+
+/* Scanner help + advanced settings */
+.scanner-help { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 16px 20px; border: 2px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, #fffdf6, #f8eed6); }
+.scanner-help.warn { border-color: #c98a2a; background: linear-gradient(180deg, #fffaf0, #faecd0); }
+.scanner-help > svg { color: var(--oxblood); flex: none; }
+.scanner-help > div { display: grid; gap: 2px; flex: 1; min-width: 260px; }
+.scanner-help strong { font: 600 22px/1.25 var(--serif); color: var(--oxblood-dark); }
+.scanner-help span { font: 17px/1.4 var(--ui); color: var(--muted); }
+.start-here { font-size: 18px; }
+.advanced { margin: 12px 0; }
+.advanced summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font: 600 16px var(--ui); }

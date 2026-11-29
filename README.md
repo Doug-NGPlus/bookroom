@@ -93,11 +93,16 @@ The smoke test uses a throwaway data folder (`BOOKROOM_USER_DATA`), canned looku
 
 Most handheld scanners act like a keyboard: they type the digits very quickly, then press Enter. Bookroom listens on every screen. You don't need to click into a box first, and a scan made while a search box has focus won't leave digits in it.
 
-1. **Connect it.** Use the USB cable or the scanner's wireless dongle (it just works), or Bluetooth (pair it in *Windows Settings → Bluetooth & devices*, in HID/keyboard mode).
-2. **Check two settings in the scanner's manual.** Both are usually set by scanning a configuration barcode printed in the manual:
-   - Keyboard language: **US** (or the same as your Windows keyboard).
-   - Suffix / terminator: **Enter (CR)**. Tab or no suffix also work. Pick the matching option in *Settings → Barcode scanner*.
-3. **Test it.** Open *Settings → Test your scanner* and scan any book. Bookroom shows the time between keystrokes and whether the burst counts as a scan. If it says "treated as typing", click **Calibrate with one scan** and scan again. Bluetooth scanners are often a little slower than USB.
+1. **Connect it.**
+   - **Wireless with a USB receiver (2.4 GHz):** plug the small receiver into the PC. It works straight away, with no pairing. This is the usual kind and the steadiest.
+   - **Corded USB:** plug it in.
+   - **Bluetooth:** pair it in *Windows Settings → Bluetooth & devices → Add device*. Pick the scanner's keyboard (HID) mode, not "serial" or "SPP": in SPP mode nothing reaches Bookroom.
+2. **Check the scanner's settings.** Scanners are set up by scanning special barcodes printed in their manual (often headed "Interface", "Keyboard" or "Suffix"):
+   - **USB HID / keyboard mode.** This is normally the default.
+   - **Keyboard language: US**, or the same as your Windows keyboard, so digits come through correctly.
+   - **Suffix / terminator: Enter (CR).** Tab or no suffix also work; pick the matching option in *Settings → Barcode scanner*.
+   - Scan each setup barcode once with the scanner in your hand, not into Bookroom.
+3. **Test it once.** The first time you open *Scan books*, Bookroom suggests this. Open *Settings → Test your scanner* and scan any book. Bookroom shows the time between keystrokes and whether the burst counts as a scan. If it says "treated as typing", click **Calibrate with one scan** and scan again.
 4. **Scan books.** Open *Scan books* and choose **I own these** or **Wish list** (this applies to the whole session). Tap the shelf you're starting on, then just scan; every book is filed on that shelf.
    - Tap **Next shelf** as you move down the bookcase; it follows your own shelf order.
    - At the last shelf it asks whether to add a shelf, start a new section, or go back to the first shelf.
@@ -105,11 +110,18 @@ Most handheld scanners act like a keyboard: they type the digits very quickly, t
    - Tap **Done scanning** at the end; your suggestions refresh in the background.
    - **Full screen** works well on a touchscreen.
 
-Tips:
+What Bookroom tolerates, so scans aren't lost:
 
-- Some scanners have an *inventory* or *storage* mode that saves scans while you're away from the PC. Open *Scan books* and upload the stored scans; each code arrives like a fresh scan.
+- **Uneven timing:** a wireless or busy PC may pause briefly in the middle of a scan. Up to two short pauses are allowed when the barcode's check digit is valid.
+- **A missing Enter:** if the scanner sends the digits but not the Enter, a valid barcode is still accepted after half a second of quiet. If the Enter arrives late, Bookroom ignores it.
+- **Stored scans:** scanners with an inventory or storage mode can send many saved codes at once after reconnecting; each becomes its own book, even if they run together without Enters.
+- **Typing is never a scan:** only bursts faster than a person can type, with a valid check digit, are treated as scans, so typing an ISBN into the search box stays a search.
+- **Near misses:** if something looks like a scan that didn't quite qualify, the Scan screen offers to test and calibrate.
+
+Other tips:
+
 - Mass-market paperbacks sometimes carry a UPC on the cover instead of an ISBN. Bookroom asks for the ISBN printed inside the book (usually on the copyright page).
-- The timing threshold (default 50 ms between keys) is under *Settings → Barcode scanner*. People type slower than about 60 ms per key, so a scan and typing are easy to tell apart.
+- The timing limit (default 50 ms between keys) is under *Settings → Barcode scanner*. People type slower than about 60 ms per key.
 
 ## Recommendations and data sources
 

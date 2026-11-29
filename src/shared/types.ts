@@ -135,6 +135,8 @@ export interface ScannerSettings {
   /** Status chosen for newly scanned books. */
   defaultStatus: 'owned' | 'wishlist'
   cameraId?: string
+  /** Set once the reader has scanned successfully in the test panel. */
+  scannerTested?: boolean
 }
 
 export const DEFAULT_SCANNER_SETTINGS: ScannerSettings = {

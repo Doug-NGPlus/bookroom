@@ -55,8 +55,8 @@ describe('ScanBurstDetector', () => {
   })
   it('marks the first char of a burst so callers can snapshot input', () => {
     const d = new ScanBurstDetector(base)
-    expect(d.handleKey('9', 0)).toEqual({ type: 'char', burstLength: 1, startsBurst: true })
-    expect(d.handleKey('7', 5)).toEqual({ type: 'char', burstLength: 2, startsBurst: false })
+    expect(d.handleKey('9', 0)).toEqual({ type: 'char', burstLength: 1, startsBurst: true, index: 0 })
+    expect(d.handleKey('7', 5)).toEqual({ type: 'char', burstLength: 2, startsBurst: false, index: 1 })
   })
   it('ignores Shift (scanners press it for an X check digit)', () => {
     const d = new ScanBurstDetector(base)
@@ -90,7 +90,8 @@ describe('ScanBurstDetector', () => {
       d.handleKey(ch, t)
       t += 5
     }
-    expect(d.handleKey('Enter', t + 500)).toEqual({ type: 'pass' })
+    // A late Enter after a scanner-fast burst isn't accepted, but is flagged as a near miss.
+    expect(d.handleKey('Enter', t + 500)).toEqual({ type: 'pass', nearMiss: true })
   })
   it('supports a Tab suffix', () => {
     const d = new ScanBurstDetector({ ...base, suffix: 'Tab' })
@@ -162,5 +163,80 @@ describe('ScanBurstDetector', () => {
     const d = new ScanBurstDetector(base)
     d.configure({ maxGapMs: 100 })
     expect(typeText(d, '9780306406157', 0, 70)).toMatchObject({ type: 'scan' })
+  })
+
+  /* ---------------------------------------------- wireless / uneven timing */
+
+  const isbnValid = (code: string) => /^97[89]\d{10}$/.test(code) && checksum13(code)
+  function checksum13(code: string): boolean {
+    let sum = 0
+    for (let i = 0; i < 12; i++) sum += Number(code[i]) * (i % 2 ? 3 : 1)
+    return (10 - (sum % 10)) % 10 === Number(code[12])
+  }
+  /** Feed a code with an explicit list of gaps (ms) between keys. */
+  function feed(d: ScanBurstDetector, code: string, start: number, gaps: number[]): number {
+    let t = start
+    ;[...code].forEach((ch, i) => {
+      if (i > 0) t += gaps[(i - 1) % gaps.length]
+      d.handleKey(ch, t)
+    })
+    return t
+  }
+
+  it('accepts uneven wireless timing with a couple of stalls when the barcode is valid', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    // Mostly 8–35 ms, with two radio stalls of 180 ms and 260 ms.
+    const t = feed(d, '9780306406157', 0, [8, 35, 12, 180, 9, 30, 14, 260, 11, 20, 9, 16])
+    expect(d.handleKey('Enter', t + 20)).toMatchObject({ type: 'scan', code: '9780306406157', joined: true })
+  })
+  it('rejects stalls in a code that is not a valid barcode', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '9780306406158', 0, [8, 35, 12, 180, 9, 30, 14, 260, 11, 20, 9, 16])
+    expect(d.handleKey('Enter', t + 20)).toMatchObject({ type: 'pass' })
+  })
+  it('rejects more than two stalls', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '9780306406157', 0, [10, 150, 10, 150, 10, 150, 10, 10, 10, 10, 10, 10])
+    expect(d.handleKey('Enter', t + 10).type).toBe('pass')
+  })
+  it('recovers a scan whose Enter was dropped, only after a pause and only for valid barcodes', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '9780306406157', 0, [12])
+    expect(d.flush(t + 100)).toBeNull() // still waiting for the Enter
+    expect(d.flush(t + 500)).toMatchObject({ type: 'scan', code: '9780306406157' })
+    // The Enter turns up late: swallow it rather than submitting a form.
+    expect(d.handleKey('Enter', t + 700)).toEqual({ type: 'swallow' })
+    const bad = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t2 = feed(bad, '9780306406158', 0, [12])
+    expect(bad.flush(t2 + 600)).toBeNull()
+  })
+  it('splits stored scans that arrive back-to-back without Enter', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    const t = feed(d, '97803064061579780593168189', 0, [6])
+    expect(d.flush(t + 600)).toMatchObject({ type: 'scan', codes: ['9780306406157', '9780593168189'] })
+  })
+  it('handles several stored scans each ending in Enter', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    let t = feed(d, '9780306406157', 0, [4])
+    expect(d.handleKey('Enter', t + 4)).toMatchObject({ code: '9780306406157' })
+    t = feed(d, '9780593168189', t + 8, [4])
+    expect(d.handleKey('Enter', t + 4)).toMatchObject({ code: '9780593168189' })
+  })
+  it('never treats human typing as a scan, even a fast typist entering a valid ISBN', () => {
+    for (const gaps of [[140, 110, 180, 95], [90, 120, 70, 130, 85], [65, 80, 55, 90, 75, 60]]) {
+      const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+      const t = feed(d, '9780306406157', 0, gaps)
+      expect(d.handleKey('Enter', t + 150).type, gaps.join(',')).toBe('pass')
+      const e = new ScanBurstDetector({ ...base, isValid: isbnValid })
+      const t2 = feed(e, '9780306406157', 0, gaps)
+      expect(e.flush(t2 + 1000), gaps.join(',')).toBeNull()
+    }
+  })
+  it('reports where the scan starts when someone had typed first', () => {
+    const d = new ScanBurstDetector({ ...base, isValid: isbnValid })
+    d.handleKey('a', 0)
+    d.handleKey('b', 150)
+    const t = feed(d, '9780306406157', 300, [8])
+    expect(d.handleKey('Enter', t + 8)).toMatchObject({ type: 'scan', code: '9780306406157', start: 2 })
   })
 })

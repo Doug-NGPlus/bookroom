@@ -266,6 +266,7 @@ try {
   check('scanner test panel recognises a burst', true)
   await page.locator('.sources li').first().waitFor()
   check('recommendation sources can be toggled', (await page.locator('.sources [role=switch]').count()) >= 5)
+  await page.getByText('Advanced: optional services (not needed)').click()
   await page.getByPlaceholder('Paste your key').first().fill('test-nyt-key')
   await page.getByRole('button', { name: 'Save key' }).first().click()
   await page.getByText('Key saved securely on this PC.').waitFor()

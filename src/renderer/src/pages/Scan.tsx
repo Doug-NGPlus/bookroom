@@ -13,6 +13,7 @@ import { BookForm } from '../components/BookForm'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { api } from '../lib/api'
+import { NEAR_MISS_EVENT } from '../scanner/globalScanner'
 import { isFinished, retailMatches, useScanQueue, type ScanItem } from '../scanner/scanQueue'
 import { useApp } from '../store'
 
@@ -249,6 +250,48 @@ function ShelfPanel({ sessionCounts, onChoose, onRename }: { sessionCounts: Map<
           </div>
         </div>
       )}
+    </section>
+  )
+}
+
+/* ----------------------------------------------------- scanner help */
+
+/** Suggest testing the scanner on first use, or when a scan seems not to have come through. */
+function ScannerHelp() {
+  const app = useApp()
+  const [nearMiss, setNearMiss] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  useEffect(() => {
+    const on = () => setNearMiss(true)
+    window.addEventListener(NEAR_MISS_EVENT, on)
+    return () => window.removeEventListener(NEAR_MISS_EVENT, on)
+  }, [])
+  if (dismissed && !nearMiss) return null
+  if (app.scanner.scannerTested && !nearMiss) return null
+  return (
+    <section className={nearMiss ? 'scanner-help warn' : 'scanner-help'} role="status">
+      <Icon name={nearMiss ? 'alert' : 'scan'} size={30} />
+      <div>
+        <strong>{nearMiss ? 'Was that a scan that didn’t come through?' : 'New scanner? Test it once before you start.'}</strong>
+        <span>
+          {nearMiss
+            ? 'Bookroom saw something that looked like a scan but wasn’t quite fast enough. A one-scan calibration fixes this.'
+            : 'Scan any book into the test box in Settings. Bookroom checks the scanner and tunes itself to it.'}
+        </span>
+      </div>
+      <button type="button" className="btn touch" onClick={() => app.navigate('settings')}>
+        Test &amp; calibrate scanner
+      </button>
+      <button
+        type="button"
+        className="plain touch"
+        onClick={() => {
+          setNearMiss(false)
+          setDismissed(true)
+        }}
+      >
+        Not now
+      </button>
     </section>
   )
 }
@@ -499,6 +542,7 @@ export function ScanPage() {
         </button>
       </div>
 
+      <ScannerHelp />
       <ShelfPanel sessionCounts={sessionCounts} onChoose={() => setChoosing(true)} onRename={openRename} />
       <LastScan />
 

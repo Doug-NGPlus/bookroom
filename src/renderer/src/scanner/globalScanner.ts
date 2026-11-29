@@ -1,11 +1,11 @@
 /**
  * Window-level keyboard-wedge listener. Every keystroke goes to the burst
  * detector; ordinary typing is never blocked. When a burst turns out to be a
- * scan, we swallow its suffix key and restore any text field the digits were
- * typed into, then hand the code to `onScan`.
+ * scan, we swallow its suffix key and put any text field the digits were typed
+ * into back the way it was, then hand the code(s) to `onScan`.
  */
 import { parseBarcode } from '@shared/isbn'
-import { ScanBurstDetector } from '@shared/scanDetector'
+import { ScanBurstDetector, type ScanDecision } from '@shared/scanDetector'
 import type { ScannerSettings } from '@shared/types'
 
 interface FieldSnapshot {
@@ -23,7 +23,7 @@ function editableField(target: EventTarget | null): HTMLInputElement | HTMLTextA
   return null
 }
 
-function restore(snapshot: FieldSnapshot | null): void {
+function restore(snapshot: FieldSnapshot | null | undefined): void {
   if (!snapshot || !snapshot.el.isConnected) return
   const { el, value, start, end } = snapshot
   if (el.value === value) return
@@ -44,21 +44,22 @@ export interface ScanEventInfo {
   fromField: boolean
 }
 
+/** Fired on window when a burst looked like a scan but didn't qualify (suggests calibration). */
+export const NEAR_MISS_EVENT = 'bookroom:scan-near-miss'
+
 export function installGlobalScanner(settings: ScannerSettings, onScan: (info: ScanEventInfo) => void): () => void {
-  // Only real barcodes may be re-joined after a stall, so typing is never mistaken for a scan.
+  // Only real barcodes may use the stall / missing-Enter allowances, so typing is never mistaken for a scan.
   const detector = new ScanBurstDetector({ ...settings, isValid: (code) => parseBarcode(code).kind !== 'invalid' })
-  let snapshot: FieldSnapshot | null = null
-  let previousSnapshot: FieldSnapshot | null = null
+  /** What the focused field looked like before each buffered keystroke. */
+  let snapshots: (FieldSnapshot | null)[] = []
   let idleTimer: ReturnType<typeof setTimeout> | undefined
 
-  const finish = (code: string, averageGapMs: number, joined = false) => {
-    // A re-joined scan started in the earlier burst, so restore the field from there.
-    const from = joined && previousSnapshot ? previousSnapshot : snapshot
-    const fromField = Boolean(from)
-    restore(from)
-    snapshot = null
-    previousSnapshot = null
-    onScan({ code, averageGapMs, fromField })
+  const finish = (scan: ScanDecision) => {
+    clearTimeout(idleTimer)
+    const snapshot = snapshots[scan.start]
+    restore(snapshot)
+    snapshots = []
+    for (const code of scan.codes ?? [scan.code]) onScan({ code, averageGapMs: scan.averageGapMs, fromField: Boolean(snapshot) })
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -72,22 +73,25 @@ export function installGlobalScanner(settings: ScannerSettings, onScan: (info: S
 
     const decision = detector.handleKey(event.key, event.timeStamp)
     if (decision.type === 'char') {
-      if (decision.startsBurst) {
-        previousSnapshot = snapshot
-        const el = editableField(event.target)
-        snapshot = el ? { el, value: el.value, start: el.selectionStart, end: el.selectionEnd } : null
-      }
-      if (settings.suffix === 'none') {
-        clearTimeout(idleTimer)
-        idleTimer = setTimeout(() => {
-          const scan = detector.flush(performance.now())
-          if (scan) finish(scan.code, scan.averageGapMs, scan.joined)
-        }, settings.idleMs + 5)
-      }
+      const el = editableField(event.target)
+      const snapshot = el ? { el, value: el.value, start: el.selectionStart, end: el.selectionEnd } : null
+      if (decision.index === 0) snapshots = []
+      snapshots[decision.index] = snapshot
+      clearTimeout(idleTimer)
+      const wait = settings.suffix === 'none' ? settings.idleMs : (detector.options.suffixTimeoutMs ?? 450)
+      idleTimer = setTimeout(() => {
+        const scan = detector.flush(performance.now())
+        if (scan) finish(scan)
+      }, wait + 10)
     } else if (decision.type === 'scan') {
       event.preventDefault()
       event.stopImmediatePropagation()
-      finish(decision.code, decision.averageGapMs, decision.joined)
+      finish(decision)
+    } else if (decision.type === 'swallow') {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    } else if (decision.nearMiss && !editableField(event.target)) {
+      window.dispatchEvent(new CustomEvent(NEAR_MISS_EVENT))
     }
   }
 

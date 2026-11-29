@@ -48,6 +48,7 @@ function ScannerTest() {
     const analysis: Analysis = { code, gaps, maxGap, avgGap, suffix, isScan: Boolean(decision && decision.type === 'scan'), parsed: parseBarcode(code) }
     setResult(analysis)
     playCue(analysis.isScan && analysis.parsed.kind === 'isbn' ? 'saved' : analysis.isScan ? 'review' : 'invalid')
+    if (analysis.isScan && analysis.parsed.kind === 'isbn' && !s.scannerTested) app.updateScanner({ scannerTested: true })
     if (calibrating && code.length >= 8 && maxGap < 200) {
       app.updateScanner({ maxGapMs: recommendGap(maxGap), suffix })
       setCalibrating(false)
@@ -185,7 +186,7 @@ function RecommendationSettings() {
         Suggestions are based on every book in your library — owned books count most, wish-list books a little, and your ratings, favourites and “not for me” choices steer them. They refresh daily and after you finish scanning. Last updated {timeAgo(state.updatedAt)}.
       </p>
       <ul className="sources">
-        {state.sources.map((s) => (
+        {state.sources.filter((s) => !s.requiresKey).map((s) => (
           <li key={s.id}>
             <button
               type="button"
@@ -213,10 +214,35 @@ function RecommendationSettings() {
           </li>
         ))}
       </ul>
-      <h3>Optional keys</h3>
-      <p className="muted small">Bookroom works fully without these. Keys are encrypted with Windows’ secure storage and only ever sent to the service they belong to.</p>
-      <KeyField name="nyt" hasKey={state.sources.some((s) => s.requiresKey === 'nyt' && s.hasKey)} />
-      <KeyField name="anthropic" hasKey={state.sources.some((s) => s.requiresKey === 'anthropic' && s.hasKey)} />
+      <details className="advanced">
+        <summary>Advanced: optional services (not needed)</summary>
+        <p className="muted small">
+          Bookroom works fully without these. They stay off unless you add a key. Keys are encrypted with Windows’ secure storage and only ever sent to the service they belong to.
+        </p>
+        <ul className="sources">
+          {state.sources.filter((s) => s.requiresKey).map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={s.enabled}
+                className={s.enabled ? 'switch on' : 'switch'}
+                disabled={!s.hasKey}
+                onClick={() => void api.recs.setSourceEnabled(s.id, !s.enabled).then(reload)}
+                aria-label={s.label}
+              >
+                <span />
+              </button>
+              <div>
+                <strong>{s.label}</strong>
+                <span className="muted small">{s.description}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <KeyField name="nyt" hasKey={state.sources.some((s) => s.requiresKey === 'nyt' && s.hasKey)} />
+        <KeyField name="anthropic" hasKey={state.sources.some((s) => s.requiresKey === 'anthropic' && s.hasKey)} />
+      </details>
       <div className="actionrow">
         <button type="button" className="plain touch" disabled={state.refreshing} onClick={() => void api.recs.refresh().then(reload)}>
           <Icon name="refresh" size={18} /> {state.refreshing ? 'Refreshing…' : 'Refresh suggestions now'}
@@ -241,6 +267,11 @@ export function SettingsPage() {
         <h1>Settings</h1>
         <TitleFlourish />
       </div>
+      {!s.scannerTested && (
+        <div className="msg start-here" role="status">
+          <strong>Start here:</strong> click the <em>Test your scanner</em> box and scan any book. Bookroom checks the scanner and tunes itself to it.
+        </div>
+      )}
       <div className="two">
         <section className="sheet">
           <VictorianCorners />
