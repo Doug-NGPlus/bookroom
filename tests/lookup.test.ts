@@ -184,6 +184,8 @@ describe('cleanTitle', async () => {
     expect(cleanTitle('The art of war')).toBe('The Art of War')
     expect(cleanTitle('Summer of ’69')).toBe('Summer of ’69')
     expect(cleanTitle('iPhone for Seniors')).toBe('iPhone for Seniors')
+    expect(cleanTitle('KALEIDOSCOPE')).toBe('Kaleidoscope')
+    expect(cleanTitle('THE WEDDING PLANNER')).toBe('The Wedding Planner')
   })
 })
 

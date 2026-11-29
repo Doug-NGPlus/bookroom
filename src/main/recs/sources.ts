@@ -208,7 +208,7 @@ export function seriesQuery(workIds: string[]): string {
   OPTIONAL { ?member p:P179 ?st . ?st ps:P179 ?series ; pq:P1545 ?ordinal . }
   OPTIONAL { ?member wdt:P648 ?memberOl . }
   OPTIONAL { ?member wdt:P50 ?author . }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 } LIMIT 3000`
 }
 

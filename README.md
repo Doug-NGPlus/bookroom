@@ -8,6 +8,12 @@ Bookroom is a Windows desktop app (Electron + React + TypeScript). Everything st
 
 - **My collection, Wish list, All records**: search by title, author, ISBN, subject or shelf. Sort and filter, in a grid or list view.
 - **Shelves & sections**: name rooms and bookcases, put shelves in bookcase order, and rename or remove them. A "No location yet" view lists owned books that aren't on a shelf. *Scan this shelf* starts scanning straight onto a shelf.
+- **Touch-first batch scanning.**
+  - The current shelf is sticky: every scan is filed there automatically, with no tapping per book.
+  - Large buttons for **Next shelf**, **Previous shelf**, **Next section**, **New section** and **New shelf**. New sections and shelves are auto-named ("Section 3", "Shelf 4") so no on-screen keyboard is needed; rename them any time.
+  - A tap-to-pick shelf grid and a count of books scanned on each shelf this session.
+  - A large confirmation card with sound for each scan, a full-screen mode, and 48 px minimum touch targets.
+  - No text field takes focus automatically, so the on-screen keyboard stays away.
 - **Barcode scanning from any screen**:
   - Works with USB, 2.4 GHz and Bluetooth "keyboard" scanners.
   - Scans are told apart from typing by keystroke speed, so a scan never ends up in a search box.
@@ -21,7 +27,13 @@ Bookroom is a Windows desktop app (Electron + React + TypeScript). Everything st
   - Open Library first, Google Books as a fallback.
   - Results are cached in SQLite, cover images are cached on disk for offline viewing, and Bookroom backs off politely when it's rate-limited.
   - When you're offline, lookups wait and retry automatically. You can always type the details yourself.
-- **Discover**: suggestions based on your authors, subjects and ratings, with optional extra results from Open Library. "By author" lists an author's books and marks the ones you own.
+- **Discover — based on your whole library**:
+  - Suggestions use every book you have, however it was added (scanned, typed or imported).
+  - Four groups: **Next in your series**, **More by authors in your library**, **Based on your library** (shared subjects) and, with a key, **Popular right now**.
+  - Each suggestion has a one-line reason ("Because you have 12 books by Danielle Steel in your library.") and one-tap **Wish list**, **I own it** and **Not for me** buttons.
+  - Suggestions refresh in the background once a day, when you finish a scan session, and on demand.
+- **Author checklists**: for any author, see every book they've written marked owned, on your wish list, or still to get. Your Danielle Steel photographed checklist is built in.
+- **Reading status**: not read yet, reading now or read (separate from owned / wish list), plus favourites ♥, date finished and star ratings. Goodreads imports fill these in.
 - **Import & backup**:
   - Goodreads CSV import, with a preview before anything changes.
   - Backup and restore in the same JSON format the old app used.
@@ -56,12 +68,14 @@ The builds are x64 and also run on Windows on ARM. They aren't code-signed, so t
 ```bash
 npm run typecheck    # TypeScript, main + renderer
 npm run lint         # ESLint
-npm test             # Vitest: ISBN, scan detection, importers, merge rules, SQLite layer, lookups
-npm run smoke        # builds, then drives the real app with Playwright (19 end-to-end checks)
+npm test             # Vitest: ISBN, scan detection, shelf navigation, importers, merge rules, SQLite,
+                     #   lookups, recommendation matching/ranking, series parsing, legacy integrations
+npm run smoke        # builds, then drives the real app with Playwright (39 end-to-end checks,
+                     #   including 48 px touch-target and no-auto-keyboard checks on the Scan screen)
 SMOKE_EXE=release/win-unpacked/Bookroom.exe node scripts/smoke.mjs   # same, against the packaged build
 ```
 
-The smoke test uses a throwaway data folder (`BOOKROOM_USER_DATA`) and canned lookups (`BOOKROOM_LOOKUP_FIXTURES`), so it never touches your library or the network. Set `SMOKE_SHOTS=<folder>` to keep its screenshots.
+The smoke test uses a throwaway data folder (`BOOKROOM_USER_DATA`), canned lookups (`BOOKROOM_LOOKUP_FIXTURES`) and offline mode (`BOOKROOM_OFFLINE=1`), so it never touches your library or the network. Set `SMOKE_SHOTS=<folder>` to keep its screenshots.
 
 `npm run icons` regenerates `build/icon.png` from the lion crest.
 
@@ -74,13 +88,57 @@ Most handheld scanners act like a keyboard: they type the digits very quickly, t
    - Keyboard language: **US** (or the same as your Windows keyboard).
    - Suffix / terminator: **Enter (CR)**. Tab or no suffix also work. Pick the matching option in *Settings → Barcode scanner*.
 3. **Test it.** Open *Settings → Test your scanner* and scan any book. Bookroom shows the time between keystrokes and whether the burst counts as a scan. If it says "treated as typing", click **Calibrate with one scan** and scan again. Bluetooth scanners are often a little slower than USB.
-4. **Scan books.** Open *Scan books*, choose Owned or Wish list, pick the shelf you're working on, and scan. Use **Next shelf** and **Next section** as you move along the bookcase.
+4. **Scan books.** Open *Scan books* and choose **I own these** or **Wish list** (this applies to the whole session). Tap the shelf you're starting on, then just scan; every book is filed on that shelf.
+   - Tap **Next shelf** as you move down the bookcase; it follows your own shelf order.
+   - At the last shelf it asks whether to add a shelf, start a new section, or go back to the first shelf.
+   - **New section** starts "Section N · Shelf 1" straight away. Rename it later if you like.
+   - Tap **Done scanning** at the end; your suggestions refresh in the background.
+   - **Full screen** works well on a touchscreen.
 
 Tips:
 
 - Some scanners have an *inventory* or *storage* mode that saves scans while you're away from the PC. Open *Scan books* and upload the stored scans; each code arrives like a fresh scan.
 - Mass-market paperbacks sometimes carry a UPC on the cover instead of an ISBN. Bookroom asks for the ISBN printed inside the book (usually on the copyright page).
 - The timing threshold (default 50 ms between keys) is under *Settings → Barcode scanner*. People type slower than about 60 ms per key, so a scan and typing are easy to tell apart.
+
+## Recommendations and data sources
+
+Suggestions are based only on what's in your library.
+- **What counts:** owned books count fully, wish-list books count a little, and star ratings, favourites and finished books add weight.
+- **What lowers a suggestion:** books rated 1–2★ and anything you mark "Not for me" steer suggestions away from similar books.
+
+Each source is a small plug-in (`RecommendationSource` in `src/main/recs/sources.ts`) that only gathers candidate books. Ranking and the reasons are worked out centrally in `src/shared/recs.ts`, so every source is judged the same way. Before ranking, suggestions are checked against your library and hidden list by ISBN, Open Library work ID and normalised title + author, so other editions, large-print copies, box sets and foreign-language translations of books you already have are dropped. Each source can be switched on or off in *Settings → Recommendations*.
+
+| Source | Key needed | What it adds | Politeness |
+|---|---|---|---|
+| Open Library author search | no | The books of up to 25 of your top authors, sorted by number of editions; English editions only | 1 request/s, cached 7 days |
+| Google Books | no | Fallback for authors Open Library doesn't know | cached 7 days |
+| Open Library subjects | no | Well-known books on your library's top subjects | 1 request/s, cached 7 days |
+| Wikidata (SPARQL) | no | Series and volume numbers, giving "next in series" and "missing from your series" | 1 request every 1.5 s, cached 14 days |
+| Bookroom reading list | no | The bundled editorial picks and Danielle Steel checklist; works offline | — |
+| New York Times Books API | free key | This week's bestseller lists | 1 request every 12.5 s (NYT allows 5/min), cached 1 day |
+| Claude (`claude-sonnet-5-5`) | Anthropic key | Re-orders the top 40 and writes each reason; uses the official `@anthropic-ai/sdk` with server-side refusal fallback | about a few cents per refresh; falls back silently to the built-in ranking |
+
+How refreshes behave:
+- Every response is cached in SQLite.
+- When a site asks Bookroom to slow down (HTTP 429), Bookroom waits as long as the site says.
+- When you're offline, the last saved suggestions are shown and ranked against your current library, so books you've just added disappear at once.
+
+What I left out, and why:
+- **Hardcover.app:** I couldn't confirm its GraphQL schema or terms from here. It can be added later as one more source file.
+- **ISBNdb:** paid only.
+- **Goodreads:** no longer has a public API, and scraping it breaks its terms.
+
+The old app's links and data are all kept: Open Library lookups and covers, Goodreads links and CSV import, Amazon, Barnes & Noble and Walmart links, publisher and author pages, and the Danielle Steel checklist. External links always open in your default browser.
+
+### Optional API keys
+
+Both are optional; Bookroom works fully without them. Enter them in *Settings → Recommendations*:
+
+- **NYT Books API:** free from <https://developer.nytimes.com/get-started>.
+- **Anthropic:** from <https://console.anthropic.com/>. This bills your Anthropic account.
+
+Keys are encrypted with Windows' secure storage (Electron `safeStorage`) before they're saved in the database. They're never shown again, never sent to the app's window, and never stored in git.
 
 ## Bringing over the old Bookroom
 

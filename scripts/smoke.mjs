@@ -48,6 +48,14 @@ const scan = async (code) => {
   await page.keyboard.press('Enter')
 }
 const nav = (label) => page.getByRole('navigation').getByRole('button', { name: label }).click()
+/** Wait (up to 3 s) for the scan banner to show a shelf, then report whether it does. */
+const shelfIs = async (expected) => {
+  for (let i = 0; i < 30; i++) {
+    if ((await page.locator('.scan-shelf .shelf-big').allInnerTexts()).join('|') === expected) return true
+    await page.waitForTimeout(100)
+  }
+  return false
+}
 
 try {
   await page.setViewportSize?.({ width: 1360, height: 900 })
@@ -102,19 +110,19 @@ try {
   await page.locator('.scanitem.state-undone', { hasText: 'The Apartment' }).getByRole('button', { name: 'Remove' }).click()
 
   await page.getByRole('button', { name: /^Next shelf/ }).click()
-  check('Next shelf advances in bookcase order', (await page.locator('.scan-shelf .shelf-big').allInnerTexts()).join('|') === 'Living room|Shelf 2')
+  check('Next shelf advances in bookcase order', await shelfIs('Living room|Shelf 2'))
   await page.getByRole('button', { name: /^Previous shelf/ }).click()
-  check('Previous shelf goes back', (await page.locator('.scan-shelf .shelf-big').allInnerTexts()).join('|') === 'Living room|Shelf 1')
+  check('Previous shelf goes back', await shelfIs('Living room|Shelf 1'))
   await page.getByRole('button', { name: /^Next shelf/ }).click()
   await page.getByRole('button', { name: /^Next shelf/ }).click()
   await page.getByText('That was the last shelf').waitFor()
   check('Next shelf on the last shelf prompts instead of wrapping silently', true)
   await page.getByRole('button', { name: 'Stay here' }).click()
   await page.getByRole('button', { name: /^New section/ }).click()
-  check('New section creates an auto-named section and makes it active', (await page.locator('.scan-shelf .shelf-big').allInnerTexts()).join('|') === 'Section 2|Shelf 1')
+  check('New section creates an auto-named section and makes it active', await shelfIs('Section 2|Shelf 1'))
   await page.getByRole('button', { name: /^Choose shelf/ }).click()
   await page.locator('.tile', { hasText: 'Shelf 1' }).first().click()
-  check('tap-to-pick shelf selector changes the active shelf', (await page.locator('.scan-shelf .shelf-big').allInnerTexts()).join('|') === 'Living room|Shelf 1')
+  check('tap-to-pick shelf selector changes the active shelf', await shelfIs('Living room|Shelf 1'))
   await shot('02a-scan-touch')
 
   await scan('978-0593168189'.replace('-', ''))

@@ -91,6 +91,9 @@ export function cleanTitle(raw: string): string {
     .replace(/\s*[:(]\s*(?:a novel|a memoir|a thriller|large print(?: edition)?)\)?\s*$/i, '')
     .replace(/\s+/g, ' ')
     .trim()
+  // SHOUTED TITLES from some catalogs read better in title case.
+  const letters = title.replace(/[^\p{L}]/gu, '')
+  if (letters.length > 3 && letters === letters.toUpperCase()) title = title.toLowerCase().replace(/^(\p{L})/u, (c) => c.toUpperCase())
   const words = title.split(' ')
   const later = words.slice(1).filter((w) => /^\p{L}{3,}/u.test(w))
   if (later.length && later.every((w) => w === w.toLowerCase())) {
