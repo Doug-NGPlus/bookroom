@@ -6,7 +6,7 @@
  * one download at a time, per-host spacing, and Retry-After back-off.
  */
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { coverCandidates, coverKey, COVER_WIDTH, isAllowedCoverUrl, isPlaceholderImage, upgradeGoogleCover, type CoverSize } from '@shared/covers'
 import { authorKey } from '@shared/records'
@@ -56,7 +56,45 @@ export class CoverService {
   private kickTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(private deps: CoverDeps) {
-    mkdirSync(deps.dir, { recursive: true })
+    mkdirSync(this.trashDir, { recursive: true })
+    this.purgeTrash()
+  }
+
+  /** Covers of removed books wait here so Undo can bring them back. */
+  private get trashDir(): string {
+    return join(this.deps.dir, 'removed')
+  }
+
+  private trashFile(bookId: string, size: CoverSize): string {
+    return join(this.trashDir, this.file(bookId, size).split(/[\\/]/).pop()!)
+  }
+
+  /** A book was removed: move its cover files aside (Undo may restore them). */
+  discard(bookId: string): void {
+    for (const size of ['thumb', 'large'] as const) {
+      const from = this.file(bookId, size)
+      if (existsSync(from)) renameSync(from, this.trashFile(bookId, size))
+    }
+  }
+
+  /** Undo of a removal: bring the files back. Returns false when they are gone. */
+  restore(bookId: string): boolean {
+    const sizes = ['thumb', 'large'] as const
+    if (!sizes.every((size) => existsSync(this.trashFile(bookId, size)))) return false
+    for (const size of sizes) renameSync(this.trashFile(bookId, size), this.file(bookId, size))
+    return true
+  }
+
+  /** Delete covers of removed books after a couple of days. */
+  purgeTrash(maxAgeMs = 2 * 24 * 3600_000, now = Date.now()): void {
+    try {
+      for (const name of readdirSync(this.trashDir)) {
+        const path = join(this.trashDir, name)
+        if (now - statSync(path).mtimeMs > maxAgeMs) rmSync(path, { force: true })
+      }
+    } catch {
+      /* nothing to purge */
+    }
   }
 
   /* ------------------------------------------------------------ files */

@@ -107,8 +107,19 @@ const api: BookroomApi = {
     commit: async (books, locations) => afterChange(db.commit(books, locations)),
     place: async (book, point, choice) => afterChange(db.place(book, point, choice)),
     update: async (id, patch) => afterChange(db.update(id, patch)),
-    remove: async (id) => db.remove(id),
-    undo: async (token) => afterChange(db.undo(token))
+    remove: async (id) => {
+      const token = db.remove(id)
+      covers.discard(id)
+      return token
+    },
+    undo: async (token) => {
+      db.undo(token)
+      for (const entry of token.entries) {
+        if (!entry.before) covers.discard(entry.id)
+        else if (entry.cover && entry.cover.status === 'ok' && !covers.restore(entry.id)) db.deleteCoverRow(entry.id)
+      }
+      covers.kick()
+    }
   },
   shelves: {
     add: async (point) => db.addShelf(point),

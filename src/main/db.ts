@@ -270,12 +270,17 @@ export class LibraryDb {
     })
   }
 
+  /** Remove a book and its cover record; the token carries both so Undo can restore them. */
   remove(id: string): UndoToken {
     return this.transaction(() => {
       const existing = this.getBook(id)
       if (!existing) return { entries: [] }
+      const cover = this.coverRow(id)
       this.db.prepare('DELETE FROM books WHERE id = ?').run(id)
-      return { entries: [{ id, before: existing }] }
+      this.deleteCoverRow(id)
+      if (!cover) return { entries: [{ id, before: existing }] }
+      const { bookId: _bookId, ...snapshot } = cover
+      return { entries: [{ id, before: existing, cover: snapshot }] }
     })
   }
 
@@ -285,8 +290,10 @@ export class LibraryDb {
       for (const entry of [...token.entries].reverse()) {
         if (!entry.before) {
           this.db.prepare('DELETE FROM books WHERE id = ?').run(entry.id)
+          this.deleteCoverRow(entry.id)
           continue
         }
+        if (entry.cover) this.restoreCoverRow(entry.id, entry.cover)
         const { addedAt, updatedAt, ...data } = entry.before
         this.db
           .prepare(
@@ -507,6 +514,17 @@ export class LibraryDb {
       )
       .run(row.bookId, row.status, row.source, row.coverKey, row.width, row.height, version, this.now().toISOString())
     return version
+  }
+
+  /** Put back a cover record exactly as it was (used by Undo). */
+  restoreCoverRow(bookId: string, row: Omit<BookCoverRow, 'bookId'>): void {
+    this.db
+      .prepare(
+        `INSERT INTO book_covers (book_id, status, source, cover_key, width, height, version, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(book_id) DO UPDATE SET status = excluded.status, source = excluded.source, cover_key = excluded.cover_key,
+           width = excluded.width, height = excluded.height, version = excluded.version, checked_at = excluded.checked_at`
+      )
+      .run(bookId, row.status, row.source, row.coverKey, row.width, row.height, row.version, row.checkedAt)
   }
 
   deleteCoverRow(bookId: string): void {

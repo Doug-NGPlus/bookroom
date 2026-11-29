@@ -15,9 +15,20 @@ import type {
   ShelfPoint
 } from './types'
 
+/** A book's cover record, kept in an undo token so Undo can bring the cover back. */
+export interface CoverRowSnapshot {
+  status: 'ok' | 'missing'
+  source: string
+  coverKey: string
+  width: number
+  height: number
+  version: number
+  checkedAt: string
+}
+
 /** Enough information to reverse one save. `before: null` means the record was new. */
 export interface UndoToken {
-  entries: { id: string; before: SavedBook | null }[]
+  entries: { id: string; before: SavedBook | null; cover?: CoverRowSnapshot }[]
 }
 
 export interface AuthorSearchResult {
