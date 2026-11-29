@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { VictorianCorners } from '../decor'
 import { Icon } from './Icon'
 
 /** A native modal <dialog> (focus trapping, Esc and backdrop for free). */
@@ -36,6 +37,7 @@ export function Dialog({
       }}
       aria-labelledby="dialog-title"
     >
+      {open && <VictorianCorners size={62} />}
       {open && (
         <div className="dialogbody">
           <div className="dhead">

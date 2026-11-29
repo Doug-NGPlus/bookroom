@@ -7,6 +7,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { api } from '../lib/api'
 import { useApp } from '../store'
+import { TitleFlourish } from '../decor'
 
 interface Section {
   name: string
@@ -112,6 +113,7 @@ export function ShelvesPage() {
       <button type="button" className="plain small" onClick={() => openRename({ kind: 'new-section' })}>
         <Icon name="plus" size={16} /> New section
       </button>
+      <TitleFlourish />
     </div>
   )
 

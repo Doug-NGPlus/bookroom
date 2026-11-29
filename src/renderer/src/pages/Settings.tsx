@@ -7,6 +7,7 @@ import { api, errorMessage } from '../lib/api'
 import { timeAgo, useRecs } from '../lib/useRecs'
 import { playCue } from '../lib/sound'
 import { useApp } from '../store'
+import { TitleFlourish, VictorianCorners } from '../decor'
 
 interface Analysis {
   code: string
@@ -56,6 +57,7 @@ function ScannerTest() {
 
   return (
     <section className="sheet" data-scan-ignore>
+      <VictorianCorners />
       <h2>Test your scanner</h2>
       <p>Click the box and scan any book. Bookroom shows the timing of every keystroke and whether it would be treated as a scan.</p>
       <div className="actionrow">
@@ -177,6 +179,7 @@ function RecommendationSettings() {
   if (!state) return null
   return (
     <section className="sheet">
+      <VictorianCorners />
       <h2>Recommendations</h2>
       <p className="muted">
         Suggestions are based on every book in your library — owned books count most, wish-list books a little, and your ratings, favourites and “not for me” choices steer them. They refresh daily and after you finish scanning. Last updated {timeAgo(state.updatedAt)}.
@@ -236,9 +239,11 @@ export function SettingsPage() {
     <>
       <div className="section-title">
         <h1>Settings</h1>
+        <TitleFlourish />
       </div>
       <div className="two">
         <section className="sheet">
+          <VictorianCorners />
           <h2>Barcode scanner</h2>
           <p className="muted">
             Bookroom works with any USB or Bluetooth scanner that types like a keyboard. It tells scans apart from typing by speed, so you can scan from any screen — even while a search box has focus.
@@ -287,6 +292,7 @@ export function SettingsPage() {
       </div>
 
       <section className="sheet">
+        <VictorianCorners />
         <h2>Setting up your scanner</h2>
         <ol className="steps">
           <li>Connect it by USB cable, its wireless dongle, or Bluetooth (pair it in Windows Settings → Bluetooth &amp; devices). Keyboard (“HID”) mode is the default on most scanners.</li>
@@ -303,6 +309,7 @@ export function SettingsPage() {
       <RecommendationSettings />
 
       <section className="sheet">
+        <VictorianCorners />
         <h2>Your data</h2>
         <p className="muted">Everything stays on this PC in a single SQLite database. Back it up from Import &amp; backup.</p>
         {info && (

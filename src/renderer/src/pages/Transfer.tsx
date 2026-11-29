@@ -6,6 +6,7 @@ import { Confirm } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { api, errorMessage } from '../lib/api'
 import { useApp } from '../store'
+import { TitleFlourish, VictorianCorners } from '../decor'
 
 /** Paste into the old Bookroom.html's DevTools console to copy its saved data. */
 export const LEGACY_SNIPPET =
@@ -109,6 +110,7 @@ export function TransferPage() {
     >
       <div className="section-title">
         <h1>Import &amp; backup</h1>
+        <TitleFlourish />
       </div>
       <p className="muted">Drop a Goodreads CSV or Bookroom backup anywhere on this page, or choose one below. You’ll see a preview before anything changes.</p>
 
@@ -119,6 +121,7 @@ export function TransferPage() {
       )}
       {preview && projected && (
         <section className="sheet preview" aria-live="polite">
+          <VictorianCorners />
           <h2>{KIND_LABEL[preview.parsed.kind]} preview</h2>
           <p>
             {preview.name} · {preview.parsed.books.length} {preview.parsed.books.length === 1 ? 'book' : 'books'}
@@ -162,6 +165,7 @@ export function TransferPage() {
 
       <div className="two">
         <section className="sheet">
+          <VictorianCorners />
           <div className="panel-icon">
             <Icon name="transfer" size={26} />
           </div>
@@ -179,6 +183,7 @@ export function TransferPage() {
           </div>
         </section>
         <section className="sheet">
+          <VictorianCorners />
           <div className="panel-icon">
             <Icon name="folder" size={26} />
           </div>
@@ -196,6 +201,7 @@ export function TransferPage() {
       </div>
 
       <section className="sheet migrate">
+        <VictorianCorners />
         <h2>Move from the old Bookroom</h2>
         <p>
           The old single-file Bookroom kept your books inside your web browser. Bring them across in one of two ways — both include shelves and sections.
@@ -231,6 +237,7 @@ export function TransferPage() {
       </section>
 
       <section className="sheet">
+        <VictorianCorners />
         <h2>Danielle Steel checklist</h2>
         <p>The photographed list has 23 unchecked and 35 checked titles. Add the unchecked titles to your wish list in their large-print editions, or mark the checked titles as owned.</p>
         <details className="checklist-preview">

@@ -49,8 +49,7 @@
   box-shadow: inset 0 0 0 1px #e2c47a, inset 0 0 0 5px #4a0f14, inset 0 0 0 6px #b8892f99, 0 4px 14px #0005;
   color: #f7e9c9;
 }
-.decor-frame-leather .decor-frame-bracket { padding-inline: calc(var(--decor-corner) * 1.1); }
-.decor-frame-corner { color: var(--gold-light, #e2c47a); }
+.decor-frame-leather .decor-frame-corner { color: var(--gold-light, #e2c47a); }
 .decor-frame-leather h1, .decor-frame-leather h2, .decor-frame-leather h3 { color: var(--gold-light, #e2c47a); }
 
 /* ------------------------------------------------ lion medallion */
@@ -109,11 +108,23 @@
 .decor-bookplate.is-compact .decor-bookplate-inner { padding: 14px 16px 16px; }
 .decor-bookplate.is-compact .decor-bookplate-motto { font-size: 22px; }
 
-/* ------------------------------------------------ embossed & 3D crest */
+/* ------------------------------------------------ in-app integration */
+/* Victorian corners on the app's .sheet panels and dialogs replace the small CSS corner glyphs. */
+.sheet:has(> .decor-corners)::before, .sheet:has(> .decor-corners)::after { display: none; }
+.sheet:has(> .decor-corners) { padding: calc(var(--sheet-corner) * 0.8) calc(var(--sheet-corner) * 0.86) calc(var(--sheet-corner) * 0.75); --sheet-corner: 68px; }
+.sheet:has(> .decor-corners) > .panel-icon { margin-top: 18px; }
+.sheet > .decor-corners .decor-frame-corner { opacity: 0.9; }
+/* In a dialog the corners sit on the frame: the dialog stops scrolling and its body scrolls instead. */
+dialog:has(> .decor-corners) { overflow: hidden; }
+dialog:has(> .decor-corners) .dialogbody { max-height: calc(92vh - 4px); overflow-y: auto; padding: 38px 64px 40px; }
+dialog > .decor-corners .decor-frame-corner { z-index: 1; }
+
+/* Page-title flourish (replaces the static background filigree under .section-title). */
+.section-title:has(> .decor-title-flourish) { position: relative; padding-bottom: 34px; background: none; }
+.decor-title-flourish { position: absolute; left: -4px; bottom: 0; width: 250px; }
+
+/* ------------------------------------------------ embossed medal */
 .decor-embossed { display: block; filter: drop-shadow(0 6px 10px #4a2a1040); }
-.decor-crest3d { position: relative; display: inline-block; flex: none; }
-.decor-crest3d-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; filter: drop-shadow(0 6px 10px #4a2a1040); }
-.decor-crest3d.is-3d .decor-crest3d-fallback { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .decor-flourish.is-drawing path[pathLength] { animation: none; stroke-dashoffset: 0; }

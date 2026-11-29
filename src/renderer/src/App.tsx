@@ -3,7 +3,8 @@ import { displayIsbn } from '@shared/isbn'
 import { BookArt } from './components/BookArt'
 import { AddBookDialog, BookDetailDialog } from './components/BookDetail'
 import { Icon, type IconName } from './components/Icon'
-import { Filigree, LionCrest } from './components/Ornaments'
+import { Filigree } from './components/Ornaments'
+import { EmbossedLion, LionMedallion } from './decor'
 import { DiscoverPage } from './pages/Discover'
 import { LibraryPage } from './pages/Library'
 import { ScanPage } from './pages/Scan'
@@ -37,7 +38,7 @@ function Sidebar() {
   return (
     <aside className="side">
       <div className="brand">
-        <LionCrest size={92} />
+        <EmbossedLion size={108} />
         <span className="brand-name">Bookroom</span>
         <Filigree className="brand-filigree" />
       </div>
@@ -77,8 +78,8 @@ function TopBar() {
           <Icon name="plus" size={16} /> Add a book
         </button>
         {app.page !== 'scan' && (
-          <button className="btn scan-primary" onClick={() => app.navigate('scan')}>
-            <span className="barcode-icon" aria-hidden="true" />
+          <button className="btn scan-primary decor-medal-btn" onClick={() => app.navigate('scan')}>
+            <LionMedallion size={36} />
             Scan books
           </button>
         )}

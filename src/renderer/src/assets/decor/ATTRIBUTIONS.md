@@ -18,11 +18,7 @@ deliberately excluded.
 | `dash-atf-mono.svg` | Modern-dash-1, ATFC Catalogue 1923.svg | American Type Founders Company | Public domain | https://commons.wikimedia.org/wiki/File:Modern-dash-1,_ATFC_Catalogue_1923.svg |
 
 Original to Bookroom (no third-party art): the procedural filigree (`decor/filigree.ts`),
-the embossed medal (`decor/EmbossedLion.tsx`), the 3D medal geometry (`decor/crest3d.ts`)
-and the bookplate / medallion frames (`decor/decor.css`).
-
-Libraries used by the 3D crest: three.js (MIT licence, © three.js authors) — not yet a
-Bookroom dependency; see `src/renderer/src/decor/README.md`.
+the embossed medal (`decor/EmbossedLion.tsx`) and the bookplate / medallion frames (`decor/decor.css`).
 
 Attribution is not legally required for public-domain/CC0 works, but crediting them in the
 app's About box is a courtesy we recommend.

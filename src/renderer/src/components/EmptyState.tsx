@@ -1,4 +1,4 @@
-import { LionCrest } from './Ornaments'
+import { LionMedallion } from '../decor'
 
 interface Action {
   label: string
@@ -26,7 +26,7 @@ export function EmptyState({ title, body, primary, secondary }: { title: string;
         </div>
       </div>
       <div className="empty-crest">
-        <LionCrest size={170} />
+        <LionMedallion size={180} tone="gilt" />
       </div>
     </section>
   )

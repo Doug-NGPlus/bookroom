@@ -5,6 +5,7 @@ import { BookGrid } from '../components/BookCard'
 import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { useApp, type Page } from '../store'
+import { TitleFlourish } from '../decor'
 
 type Sort = 'title' | 'author' | 'added' | 'rating' | 'year'
 
@@ -88,6 +89,7 @@ export function LibraryPage({ page }: { page: 'owned' | 'wishlist' | 'all' }) {
       <div className="section-title">
         <h1>{title}</h1>
         <span className="count">{base.length}</span>
+        <TitleFlourish />
       </div>
       {page === 'all' && <p className="muted">Everything in your catalog — owned books, wish list and reading history.</p>}
 

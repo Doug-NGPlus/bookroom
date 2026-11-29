@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon'
 import { api, errorMessage } from '../lib/api'
 import { timeAgo, useRecs } from '../lib/useRecs'
 import { useApp } from '../store'
+import { TitleFlourish } from '../decor'
 
 type Tab = 'for-you' | 'checklists' | 'author'
 
@@ -23,6 +24,7 @@ export function DiscoverPage() {
     <>
       <div className="section-title">
         <h1>Discover</h1>
+        <TitleFlourish />
       </div>
       <div className="tabs" role="tablist" aria-label="Discovery views">
         {(
