@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from 'react'
+import { parseBarcode } from '@shared/isbn'
+import { ScanBurstDetector } from '@shared/scanDetector'
+import { DEFAULT_SCANNER_SETTINGS, type AppInfo, type ScanSuffix } from '@shared/types'
+import { Icon } from '../components/Icon'
+import { api } from '../lib/api'
+import { playCue } from '../lib/sound'
+import { useApp } from '../store'
+
+interface Analysis {
+  code: string
+  gaps: number[]
+  maxGap: number
+  avgGap: number
+  suffix: ScanSuffix
+  isScan: boolean
+  parsed: ReturnType<typeof parseBarcode>
+}
+
+function recommendGap(maxGap: number): number {
+  return Math.min(150, Math.max(25, Math.ceil(maxGap * 1.8 + 8)))
+}
+
+function ScannerTest() {
+  const app = useApp()
+  const s = app.scanner
+  const [value, setValue] = useState('')
+  const [keys, setKeys] = useState<{ key: string; gap: number | null }[]>([])
+  const [result, setResult] = useState<Analysis | null>(null)
+  const [calibrating, setCalibrating] = useState(false)
+  const times = useRef<{ key: string; t: number }[]>([])
+  const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const analyse = (suffix: ScanSuffix) => {
+    const burst = times.current
+    times.current = []
+    if (!burst.length) return
+    const gaps = burst.slice(1).map((k, i) => Math.round(k.t - burst[i].t))
+    const code = burst.map((k) => k.key).join('')
+    const maxGap = Math.max(0, ...gaps)
+    const avgGap = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : 0
+    const detector = new ScanBurstDetector({ ...s, suffix: s.suffix })
+    for (const k of burst) detector.handleKey(k.key, k.t)
+    const last = burst[burst.length - 1].t
+    const decision = suffix === 'none' ? detector.flush(last + s.idleMs + 1) : detector.handleKey(suffix, last + 1)
+    const analysis: Analysis = { code, gaps, maxGap, avgGap, suffix, isScan: Boolean(decision && decision.type === 'scan'), parsed: parseBarcode(code) }
+    setResult(analysis)
+    playCue(analysis.isScan && analysis.parsed.kind === 'isbn' ? 'saved' : analysis.isScan ? 'review' : 'invalid')
+    if (calibrating && code.length >= 8 && maxGap < 200) {
+      app.updateScanner({ maxGapMs: recommendGap(maxGap), suffix })
+      setCalibrating(false)
+      app.toast(`Calibrated: bursts up to ${recommendGap(maxGap)} ms between keys, suffix ${suffix === 'none' ? 'none' : suffix}.`)
+    }
+  }
+
+  return (
+    <section className="sheet" data-scan-ignore>
+      <h2>Test your scanner</h2>
+      <p>Click the box and scan any book. Bookroom shows the timing of every keystroke and whether it would be treated as a scan.</p>
+      <div className="actionrow">
+        <input
+          className="test-field"
+          value={value}
+          placeholder={calibrating ? 'Calibrating — scan a book now…' : 'Scan here to test'}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            const now = e.timeStamp
+            if (e.key.length === 1) {
+              const prev = times.current[times.current.length - 1]
+              if (prev && now - prev.t > 400) times.current = []
+              const gap = prev && now - prev.t <= 400 ? Math.round(now - prev.t) : null
+              times.current.push({ key: e.key, t: now })
+              setKeys((k) => (gap === null ? [{ key: e.key, gap }] : [...k, { key: e.key, gap }]).slice(-40))
+              clearTimeout(idle.current)
+              idle.current = setTimeout(() => {
+                if (times.current.length >= 8) analyse('none')
+              }, 300)
+            } else if (e.key === 'Enter' || e.key === 'Tab') {
+              e.preventDefault()
+              clearTimeout(idle.current)
+              analyse(e.key)
+              setValue('')
+            }
+          }}
+          aria-label="Scanner test field"
+          autoComplete="off"
+        />
+        <button type="button" className={calibrating ? 'btn' : 'plain'} onClick={() => setCalibrating((c) => !c)}>
+          {calibrating ? 'Cancel calibration' : 'Calibrate with one scan'}
+        </button>
+      </div>
+      {keys.length > 0 && (
+        <div className="keylog" aria-label="Keystroke timing">
+          {keys.map((k, i) => (
+            <span key={i} className={k.gap !== null && k.gap > s.maxGapMs ? 'slow' : ''} title={k.gap === null ? 'first key' : `${k.gap} ms after previous key`}>
+              <b>{k.key}</b>
+              <small>{k.gap === null ? '—' : `${k.gap}`}</small>
+            </span>
+          ))}
+        </div>
+      )}
+      {result && (
+        <div className={result.isScan ? 'msg' : 'msg error'} role="status">
+          <p>
+            <strong>{result.isScan ? 'Recognised as a scan.' : 'Treated as typing, not a scan.'}</strong> {result.code.length} characters · average {result.avgGap} ms · slowest{' '}
+            {result.maxGap} ms between keys · ended with {result.suffix === 'none' ? 'no suffix key' : result.suffix}.
+          </p>
+          {!result.isScan && result.maxGap > s.maxGapMs && <p>The slowest gap is above your {s.maxGapMs} ms limit. Try “Calibrate with one scan”.</p>}
+          {!result.isScan && result.suffix !== s.suffix && (
+            <p>
+              Your scanner sent {result.suffix === 'none' ? 'no suffix key' : result.suffix}, but the setting expects {s.suffix === 'none' ? 'none' : s.suffix}.
+            </p>
+          )}
+          <p>
+            Barcode check:{' '}
+            {result.parsed.kind === 'isbn'
+              ? `valid ISBN ${result.parsed.isbn13}${result.parsed.isbn10 ? ` (ISBN-10 ${result.parsed.isbn10})` : ''}${result.parsed.addOn ? ` · add-on ${result.parsed.addOn} ignored` : ''}.`
+              : result.parsed.message}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function SettingsPage() {
+  const app = useApp()
+  const s = app.scanner
+  const [info, setInfo] = useState<AppInfo | null>(null)
+  useEffect(() => void api.app.info().then(setInfo), [])
+
+  return (
+    <>
+      <div className="section-title">
+        <h1>Settings</h1>
+      </div>
+      <div className="two">
+        <section className="sheet">
+          <h2>Barcode scanner</h2>
+          <p className="muted">
+            Bookroom works with any USB or Bluetooth scanner that types like a keyboard. It tells scans apart from typing by speed, so you can scan from any screen — even while a search box has focus.
+          </p>
+          <label className="check">
+            <input type="checkbox" checked={s.enabled} onChange={(e) => app.updateScanner({ enabled: e.target.checked })} /> Listen for scans on every screen
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={s.sound} onChange={(e) => app.updateScanner({ sound: e.target.checked })} /> Play a sound after each scan
+          </label>
+          <div className="settings-grid">
+            <label className="field">
+              Key sent after each code
+              <select value={s.suffix} onChange={(e) => app.updateScanner({ suffix: e.target.value as ScanSuffix })}>
+                <option value="Enter">Enter (most scanners)</option>
+                <option value="Tab">Tab</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+            <label className="field">
+              Fastest human typing <span className="muted small">max gap between scanner keys</span>
+              <span className="range">
+                <input type="range" min={15} max={150} step={5} value={s.maxGapMs} onChange={(e) => app.updateScanner({ maxGapMs: Number(e.target.value) })} />
+                <output>{s.maxGapMs} ms</output>
+              </span>
+            </label>
+            <label className="field">
+              Shortest barcode
+              <input type="number" min={6} max={20} value={s.minLength} onChange={(e) => app.updateScanner({ minLength: Math.max(6, Math.min(20, Number(e.target.value) || 8)) })} />
+            </label>
+            {s.suffix === 'none' && (
+              <label className="field">
+                End of scan after silence
+                <span className="range">
+                  <input type="range" min={50} max={400} step={10} value={s.idleMs} onChange={(e) => app.updateScanner({ idleMs: Number(e.target.value) })} />
+                  <output>{s.idleMs} ms</output>
+                </span>
+              </label>
+            )}
+          </div>
+          <button type="button" className="minor" onClick={() => app.updateScanner({ ...DEFAULT_SCANNER_SETTINGS, defaultStatus: s.defaultStatus })}>
+            Restore defaults
+          </button>
+        </section>
+        <ScannerTest />
+      </div>
+
+      <section className="sheet">
+        <h2>Setting up your scanner</h2>
+        <ol className="steps">
+          <li>Connect it by USB cable, its wireless dongle, or Bluetooth (pair it in Windows Settings → Bluetooth &amp; devices). Keyboard (“HID”) mode is the default on most scanners.</li>
+          <li>
+            Set the scanner’s keyboard language to <strong>US</strong> (or your Windows keyboard layout) and its suffix to <strong>Enter / CR</strong> — both are usually barcodes in the scanner’s manual.
+          </li>
+          <li>Scan into the test box above. If it says “treated as typing”, press “Calibrate with one scan”.</li>
+          <li>
+            Scanners with an <em>inventory/storage mode</em> can collect scans away from the PC; open the Scan screen and upload them — each stored code arrives like a fresh scan.
+          </li>
+        </ol>
+      </section>
+
+      <section className="sheet">
+        <h2>Your data</h2>
+        <p className="muted">Everything stays on this PC in a single SQLite database. Back it up from Import &amp; backup.</p>
+        {info && (
+          <dl className="info">
+            <dt>Database</dt>
+            <dd>
+              <code>{info.dbPath}</code>
+            </dd>
+            <dt>Version</dt>
+            <dd>Bookroom {info.version}</dd>
+            <dt>Library</dt>
+            <dd>
+              {app.books.length} records · {app.shelves.length} shelves
+            </dd>
+          </dl>
+        )}
+        <div className="actionrow">
+          <button type="button" className="plain" onClick={() => void api.app.openDataFolder()}>
+            <Icon name="folder" size={16} /> Open data folder
+          </button>
+          <button type="button" className="plain" onClick={() => app.navigate('transfer')}>
+            Back up now
+          </button>
+        </div>
+      </section>
+    </>
+  )
+}

@@ -647,7 +647,7 @@ export const STARTER_CHECKED: Book[] = [
   }
 ]
 
-export const STARTER_DISCOVER: Omit<Book, "status">[] = [
+export const STARTER_DISCOVER: (Partial<Book> & { title: string; author: string; subjects: string[] })[] = [
   {
     "title": "The Nightingale",
     "author": "Kristin Hannah",

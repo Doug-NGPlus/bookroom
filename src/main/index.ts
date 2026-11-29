@@ -1,0 +1,258 @@
+import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join, basename } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { API_SHAPE, channel, type BookroomApi } from '@shared/api'
+import type { LookupBook } from '@shared/types'
+import { LibraryDb } from './db'
+import { LookupService, type FetchLike } from './lookup'
+
+const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_RENDERER_URL)
+
+// Tests and portable setups can keep data in a chosen folder.
+if (process.env.BOOKROOM_USER_DATA) app.setPath('userData', process.env.BOOKROOM_USER_DATA)
+
+const COVER_SCHEME = 'bookroom-cover'
+const COVER_HOSTS = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com', 'archive.org']
+const COVER_TTL = 90 * 24 * 3600_000
+const MISSING_COVER_TTL = 3 * 24 * 3600_000
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: COVER_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+])
+
+if (!app.requestSingleInstanceLock()) app.quit()
+
+let db: LibraryDb
+let lookup: LookupService
+let mainWindow: BrowserWindow | null = null
+
+function loadFixtures(): Record<string, LookupBook | null> | undefined {
+  const path = process.env.BOOKROOM_LOOKUP_FIXTURES
+  if (!path) return undefined
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+function allowedCoverUrl(raw: string | null): URL | null {
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:' || !COVER_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h))) return null
+    return url
+  } catch {
+    return null
+  }
+}
+
+/** Serve cover images from SQLite, fetching and caching them on first view. */
+async function serveCover(request: Request): Promise<Response> {
+  const target = allowedCoverUrl(new URL(request.url).searchParams.get('u'))
+  if (!target) return new Response(null, { status: 400 })
+  const key = target.href
+  const cached = db.getCover(key)
+  const fresh = cached && Date.now() - cached.fetchedAt < (cached.bytes ? COVER_TTL : MISSING_COVER_TTL)
+  if (cached?.bytes && (fresh || !net.isOnline())) {
+    return new Response(Buffer.from(cached.bytes), {
+      headers: { 'Content-Type': cached.mime || 'image/jpeg', 'Cache-Control': 'max-age=86400' }
+    })
+  }
+  if (cached && fresh) return new Response(null, { status: 404 })
+  try {
+    const response = await net.fetch(key, { signal: AbortSignal.timeout(12_000) })
+    const type = response.headers.get('content-type') || ''
+    if (!response.ok || !type.startsWith('image/')) {
+      if (response.status === 404 || response.ok) db.setCover(key, null, null)
+      return new Response(null, { status: 404 })
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    // Google returns a tiny placeholder GIF for missing covers.
+    if (bytes.byteLength < 1200 && type.includes('gif')) {
+      db.setCover(key, null, null)
+      return new Response(null, { status: 404 })
+    }
+    if (bytes.byteLength < 3_000_000) db.setCover(key, type, bytes)
+    return new Response(Buffer.from(bytes), { headers: { 'Content-Type': type } })
+  } catch {
+    if (cached?.bytes) return new Response(Buffer.from(cached.bytes), { headers: { 'Content-Type': cached.mime || 'image/jpeg' } })
+    return new Response(null, { status: 504 })
+  }
+}
+
+function backupName(): string {
+  return `bookroom-backup-${new Date().toISOString().slice(0, 10)}.json`
+}
+
+const api: BookroomApi = {
+  library: {
+    snapshot: async () => db.snapshot(),
+    commit: async (books, locations) => db.commit(books, locations),
+    place: async (book, point, choice) => db.place(book, point, choice),
+    update: async (id, patch) => db.update(id, patch),
+    remove: async (id) => db.remove(id),
+    undo: async (token) => db.undo(token)
+  },
+  shelves: {
+    add: async (point) => db.addShelf(point),
+    renameSection: async (from, to) => db.renameSection(from, to),
+    renameShelf: async (point, to) => db.renameShelf(point, to),
+    moveSection: async (section, delta) => db.moveSection(section, delta),
+    moveShelf: async (point, delta) => db.moveShelf(point, delta),
+    remove: async (point) => db.removeShelf(point)
+  },
+  lookup: {
+    isbn: (isbn) => lookup.isbn(isbn),
+    author: (name, page) => lookup.author(name, page),
+    recommend: (books) => lookup.recommend(books)
+  },
+  files: {
+    exportBackup: async () => {
+      const result = await dialog.showSaveDialog(mainWindow!, {
+        title: 'Save a Bookroom backup',
+        defaultPath: join(app.getPath('documents'), backupName()),
+        filters: [{ name: 'Bookroom backup', extensions: ['json'] }]
+      })
+      if (result.canceled || !result.filePath) return { saved: false }
+      const backup = db.exportBackup()
+      writeFileSync(result.filePath, JSON.stringify(backup, null, 2), 'utf8')
+      return { saved: true, path: result.filePath, count: backup.books.length }
+    },
+    open: async (kind) => {
+      const result = await dialog.showOpenDialog(mainWindow!, {
+        title: kind === 'goodreads' ? 'Choose your Goodreads export' : 'Choose a Bookroom backup',
+        properties: ['openFile'],
+        filters:
+          kind === 'goodreads'
+            ? [{ name: 'Goodreads CSV', extensions: ['csv'] }]
+            : [{ name: 'Bookroom backup', extensions: ['json', 'txt'] }]
+      })
+      const path = result.filePaths[0]
+      if (result.canceled || !path) return null
+      if (statSync(path).size > 80 * 1024 * 1024) throw new Error('That file is too large to be a library export.')
+      return { name: basename(path), text: readFileSync(path, 'utf8') }
+    }
+  },
+  settings: {
+    get: async <T>(key: string) => db.getSetting<T>(key),
+    set: async (key, value) => db.setSetting(key, value)
+  },
+  app: {
+    info: async () => ({
+      version: app.getVersion(),
+      dataPath: app.getPath('userData'),
+      dbPath: join(app.getPath('userData'), 'bookroom.db'),
+      platform: process.platform
+    }),
+    openDataFolder: async () => {
+      await shell.openPath(app.getPath('userData'))
+    },
+    openExternal: async (url) => {
+      if (/^https:\/\//i.test(url)) await shell.openExternal(url)
+    }
+  }
+}
+
+function trustedSender(event: IpcMainInvokeEvent): boolean {
+  const url = event.senderFrame?.url ?? ''
+  if (isDev) return url.startsWith(process.env.ELECTRON_RENDERER_URL!)
+  return url.startsWith('file://')
+}
+
+function registerIpc(): void {
+  for (const [group, methods] of Object.entries(API_SHAPE)) {
+    for (const method of methods as string[]) {
+      const impl = (api as unknown as Record<string, Record<string, (...args: unknown[]) => Promise<unknown>>>)[group][method]
+      ipcMain.handle(channel(group, method), async (event, ...args) => {
+        if (!trustedSender(event)) throw new Error('Blocked request from an untrusted page.')
+        return impl(...args)
+      })
+    }
+  }
+}
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1320,
+    height: 880,
+    minWidth: 900,
+    minHeight: 620,
+    show: false,
+    title: 'Bookroom',
+    backgroundColor: '#f7f5ee',
+    autoHideMenuBar: true,
+    icon: join(__dirname, '../../build/icon.png'),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false
+    }
+  })
+  mainWindow.setMenuBarVisibility(false)
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const allowed = isDev ? url.startsWith(process.env.ELECTRON_RENDERER_URL!) : url.startsWith('file://')
+    if (!allowed) {
+      event.preventDefault()
+      if (/^https:\/\//i.test(url)) void shell.openExternal(url)
+    }
+  })
+  mainWindow.webContents.on('before-input-event', (_event, input) => {
+    if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && input.key === 'I'))) {
+      mainWindow?.webContents.toggleDevTools()
+    }
+  })
+
+  if (isDev) void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL!)
+  else void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+}
+
+app.on('second-instance', () => {
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  }
+})
+
+app.whenReady().then(() => {
+  db = new LibraryDb(join(app.getPath('userData'), 'bookroom.db'))
+  lookup = new LookupService({
+    fetch: net.fetch as unknown as FetchLike,
+    cache: db,
+    fixtures: loadFixtures(),
+    offline: process.env.BOOKROOM_OFFLINE === '1'
+  })
+
+  // Bookroom needs no browser permissions (camera, mic, notifications, geolocation…).
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+  session.defaultSession.setPermissionCheckHandler(() => false)
+
+  protocol.handle(COVER_SCHEME, serveCover)
+  registerIpc()
+  createWindow()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('will-quit', () => {
+  try {
+    db?.close()
+  } catch {
+    /* already closed */
+  }
+})

@@ -88,7 +88,7 @@ export type PlaceResult =
   | { ok: true; added: number; updated: number; id: string; sameShelf: boolean; before: SavedBook | null }
   | { ok: false; needsChoice: true; conflicts: ShelfPoint[] }
 
-export interface LookupBook {
+export type LookupBook = {
   title: string
   author: string
   isbn?: string

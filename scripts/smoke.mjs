@@ -1,0 +1,193 @@
+/**
+ * End-to-end smoke test: launches the built Electron app with a throwaway data
+ * folder and canned ISBN lookups, then drives the main flows the way a person
+ * with a keyboard-wedge scanner would. Screenshots go to SMOKE_SHOTS or a temp dir.
+ *
+ *   npm run smoke
+ */
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron as electron } from 'playwright'
+
+const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const work = mkdtempSync(join(tmpdir(), 'bookroom-smoke-'))
+const shots = process.env.SMOKE_SHOTS || join(work, 'shots')
+mkdirSync(shots, { recursive: true })
+const fixtures = join(work, 'fixtures.json')
+writeFileSync(
+  fixtures,
+  JSON.stringify({
+    '9780593168189': { title: 'Spy', author: 'Danielle Steel', year: '2019', subjects: ['Espionage', 'World War II'] },
+    '9780735209992': { title: 'The Apartment', author: 'Danielle Steel', year: '2016', subjects: ['Friendship', 'New York City'] },
+    '9780306406157': null
+  })
+)
+
+const results = []
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok, detail })
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`)
+}
+
+const env = { ...process.env, BOOKROOM_USER_DATA: join(work, 'data'), BOOKROOM_LOOKUP_FIXTURES: fixtures }
+delete env.ELECTRON_RUN_AS_NODE
+delete env.ELECTRON_RENDERER_URL
+
+const app = await electron.launch({ args: [root], cwd: root, env })
+const page = await app.firstWindow()
+page.on('pageerror', (e) => check('no renderer exceptions', false, e.message))
+const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`) })
+/** Type like a scanner: ~8 ms between keys, then Enter. */
+const scan = async (code) => {
+  await page.keyboard.type(code, { delay: 8 })
+  await page.keyboard.press('Enter')
+}
+const nav = (label) => page.getByRole('navigation').getByRole('button', { name: label }).click()
+
+try {
+  await page.setViewportSize?.({ width: 1360, height: 900 })
+  await page.getByRole('heading', { name: 'My collection' }).waitFor({ timeout: 20000 })
+  check('app launches to My collection', true)
+  const security = await page.evaluate(() => ({ require: typeof window.require, process: typeof window.process, api: typeof window.bookroom?.library?.snapshot }))
+  check('renderer is isolated (no Node globals, typed bridge present)', security.require === 'undefined' && security.process === 'undefined' && security.api === 'function', JSON.stringify(security))
+  await shot('01-empty-collection')
+
+  // Shelves: create a section (starts with Shelf 1) and a second shelf.
+  await nav('Shelves & sections')
+  await page.getByRole('button', { name: 'Create a section' }).click()
+  await page.getByLabel('Section name').fill('Living room')
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('button', { name: /Add shelf/ }).click()
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByRole('button', { name: /Shelf 2/ }).first().waitFor()
+  check('creates a section and shelves', true)
+
+  // Scan into Living room · Shelf 1.
+  await page.getByRole('button', { name: /Shelf 1/ }).first().click()
+  await page.getByRole('button', { name: /Scan this shelf/ }).click()
+  await page.getByRole('heading', { name: 'Scan books' }).waitFor()
+  const shelfShown = await page.locator('.shelfbar .place strong').allInnerTexts()
+  check('scan screen shows the active shelf', shelfShown.join('|') === 'Living room|Shelf 1', shelfShown.join(' / '))
+
+  await scan('9780593168189')
+  await page.locator('.scanitem', { hasText: 'Spy' }).getByText('Added to Living room · Shelf 1').waitFor({ timeout: 10000 })
+  check('scanner burst adds a looked-up book to the active shelf', true)
+  const manualValue = await page.getByLabel('ISBN', { exact: true }).inputValue()
+  check('scan typed into the focused ISBN box leaves it empty', manualValue === '', JSON.stringify(manualValue))
+
+  await scan('978-0593168189'.replace('-', ''))
+  await page.getByText('Already scanned in this session').waitFor()
+  check('duplicate scan in a session is detected', (await page.locator('.scanitem').count()) === 1)
+
+  await scan('978030640615751599') // not in any catalog, with a price add-on
+  await page.locator('.scanitem').filter({ hasText: 'No online record' }).waitFor()
+  check('unknown ISBN asks for details (add-on ignored)', true)
+  await page.locator('.scanitem').filter({ hasText: 'No online record' }).getByRole('button', { name: 'Enter details' }).click()
+  await page.getByLabel('Title').fill('Hand-Entered Book')
+  await page.getByLabel('Author').fill('Test Author')
+  await page.getByRole('button', { name: 'Save book' }).click()
+  await page.locator('.scanitem', { hasText: 'Hand-Entered Book' }).getByText('Added to Living room').waitFor()
+  check('manual details save a scanned ISBN', true)
+
+  await scan('4006381333931')
+  await page.getByText('This is a product barcode, not a book').waitFor()
+  check('non-book EAN is rejected with a clear message', true)
+  await shot('02-scan-queue')
+
+  // Per-item: switch to wish list, then back to owned.
+  const spyRow = page.locator('.scanitem', { hasText: 'Spy' })
+  await spyRow.getByRole('radio', { name: 'Wish list' }).click()
+  await spyRow.getByText('Added to your wish list').waitFor()
+  check('a scanned book can be switched to the wish list', true)
+  await spyRow.getByRole('radio', { name: 'Owned' }).click()
+  await spyRow.getByText(/Living room · Shelf 1/).first().waitFor()
+
+  // Undo the last saved scan.
+  await page.getByRole('button', { name: /Undo last/ }).click()
+  await page.locator('.scanitem.state-undone').first().waitFor()
+  const afterUndo = await page.evaluate(async () => (await window.bookroom.library.snapshot()).books.map((b) => b.title))
+  check('undo removes the last saved scan', afterUndo.length === 1, afterUndo.join(', '))
+
+  // Human typing in a search box is never treated as a scan.
+  await nav('My collection')
+  const search = page.getByLabel('Search books')
+  await search.click()
+  await page.keyboard.type('9780735209992', { delay: 110 })
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(400)
+  check('slow typing stays in the search box', (await search.inputValue()) === '9780735209992')
+  await search.fill('')
+
+  // A scan while the search box has focus goes to the queue, not the search.
+  await search.click()
+  await scan('9780735209992')
+  await page.locator('.scanpop strong', { hasText: 'The Apartment' }).waitFor({ timeout: 10000 })
+  check('scanning from another screen shows the popup', true)
+  check('scan does not leave digits in the search box', (await search.inputValue()) === '', await search.inputValue())
+  await page.waitForTimeout(300)
+  await shot('03-collection-with-popup')
+
+  // Book detail.
+  await page.locator('.record', { hasText: 'The Apartment' }).click()
+  await page.getByRole('heading', { name: 'Book details' }).waitFor()
+  await page.getByRole('radio', { name: '5 stars' }).click()
+  await shot('04-book-detail')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  const rating = await page.evaluate(async () => (await window.bookroom.library.snapshot()).books.find((b) => b.title === 'The Apartment')?.rating)
+  check('rating saves from the detail dialog', rating === 5, String(rating))
+
+  // Migration from the old app via pasted localStorage data.
+  await nav('Import & backup')
+  const legacy = {
+    'bookroom.collection.v1': JSON.stringify([
+      { id: 'old-1', title: 'Royal', author: 'Danielle Steel', status: 'owned', locations: [{ section: 'Bedroom', shelf: 'Top' }] },
+      { id: 'old-2', title: 'Blue', author: 'Danielle Steel', status: 'wishlist' },
+      { id: 'old-3', title: 'Spy', author: 'Danielle Steel', status: 'owned', isbn: '9780593168189' }
+    ]),
+    'bookroom.inventory.v1': JSON.stringify({ locations: [{ section: 'Bedroom', shelf: 'Bottom' }], active: null })
+  }
+  await page.getByLabel('Pasted data from the old Bookroom').fill(JSON.stringify(legacy))
+  await page.getByRole('button', { name: 'Preview pasted data' }).click()
+  await page.getByText('Saved data from the old Bookroom preview').waitFor()
+  await shot('05-import-preview')
+  await page.getByRole('button', { name: 'Restore into my library' }).click()
+  await page.getByText(/3 added|2 added/).waitFor()
+  const snap = await page.evaluate(() => window.bookroom.library.snapshot())
+  check('legacy data imports books and shelves', snap.books.some((b) => b.title === 'Royal') && snap.shelves.some((s) => s.shelf === 'Bottom'), `${snap.books.length} books, ${snap.shelves.length} shelves`)
+
+  // Backup export (stub the save dialog in the main process).
+  const backupPath = join(work, 'backup.json')
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: path })
+  }, backupPath)
+  await page.getByRole('button', { name: 'Save a backup…' }).click()
+  await page.getByText(/Backup saved/).waitFor()
+  const backup = JSON.parse(readFileSync(backupPath, 'utf8'))
+  check('backup file is written in the legacy-compatible format', backup.app === 'Bookroom' && backup.version === 2 && backup.books.length === snap.books.length)
+
+  // Restore it into a fresh library through the parser (round trip).
+  await nav('Shelves & sections')
+  await page.getByRole('button', { name: /Bedroom/ }).first().click()
+  await shot('06-shelves')
+  await nav('Discover')
+  await page.getByRole('heading', { name: /Suggested for your shelves|Books to explore/ }).waitFor()
+  await shot('07-discover')
+  await nav('Settings')
+  await page.getByLabel('Scanner test field').click()
+  await scan('9780593168189')
+  await page.getByText('Recognised as a scan.').waitFor()
+  check('scanner test panel recognises a burst', true)
+  await shot('08-settings')
+  await nav('Wish list')
+  await shot('09-wishlist')
+} catch (error) {
+  check('smoke run completed', false, error.message.split('\n')[0])
+  await shot('99-failure').catch(() => {})
+} finally {
+  await app.close()
+  const failed = results.filter((r) => !r.ok)
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed. Screenshots: ${shots}`)
+  if (!process.env.SMOKE_SHOTS) rmSync(join(work, 'data'), { recursive: true, force: true })
+  process.exit(failed.length ? 1 : 0)
+}

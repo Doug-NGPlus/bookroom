@@ -7,6 +7,9 @@ import { toIsbn13 } from './isbn'
 import type { Book, MergeResult, PlaceChoice, ShelfPoint, Status } from './types'
 import { STATUSES } from './types'
 
+/** Remove a leading byte-order mark (Excel and Notepad add one). */
+export const stripBom = (text: string): string => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
+
 export function norm(value: unknown): string {
   return String(value ?? '')
     .normalize('NFKD')
@@ -310,7 +313,7 @@ export function place(
 /* ------------------------------------------------------------------- imports */
 
 export function csvRows(text: string): string[][] {
-  text = String(text ?? '').replace(/^﻿/, '')
+  text = stripBom(String(text ?? ''))
   const rows: string[][] = []
   let row: string[] = []
   let field = ''
@@ -467,7 +470,7 @@ function maybeJson(value: unknown): unknown {
 export function parseBookroomFile(text: string): ParsedImport {
   let data: unknown
   try {
-    data = JSON.parse(String(text).replace(/^﻿/, ''))
+    data = JSON.parse(stripBom(String(text)))
   } catch {
     throw new Error('This file does not contain valid JSON. Choose a Bookroom backup file.')
   }

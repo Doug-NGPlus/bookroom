@@ -121,7 +121,7 @@ describe('csvRows', () => {
 })
 
 const GOODREADS = [
-  '﻿Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies',
+  String.fromCharCode(0xfeff) + 'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies',
   '1,"Spy","Danielle Steel","Steel, Danielle",,"=""0593168186""","=""9780593168189""",4,3.9,Delacorte,Hardcover,320,2019,2019,,2020/01/01,owned,owned (#1),read,,,,1,0',
   '2,"Royal","Danielle Steel","Steel, Danielle",,"=""""","=""""",0,3.9,,,,,,,2020/01/01,,,to-read,,,,0,0',
   '3,"Blue","Danielle Steel","Steel, Danielle",,,,0,,,,,,,,,"wishlist",,to-read,,,,0,0',
